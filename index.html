@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Japanese akko</title>
+    <link href="/style.css" rel="stylesheet" type="text/css" media="all">
+    <script type="module" src="/scripts/site.js"></script>
+    <script type="module" src="/scripts/pages/watch.js"></script>
+</head>
+<body class="watch-page">
+    <header>
+        <!-- banner 
+        <img alt="nomnomnami.com" srcset="
+              /images/header.png 1440w,
+              /images/header.png 800w
+            " src="/images/header.png">
+        -->
+        <marquee class="en-only" style="margin-bottom:1em;" scrollamount="4">SITE BY: AKKO • a little every day • SITE BY: AKKO • it's okay not to understand everything • SITE BY: AKKO • just keep listening • SITE BY: AKKO • i might be narcisist</marquee>
+        <marquee class="ja-only" style="margin-bottom:1em;" scrollamount="4">SITE BY: AKKO ・ 毎日見る ・ SITE BY: AKKO ・ 字幕は日本語で ・ SITE BY: AKKO ・ 分からなくても大丈夫 ・ SITE BY: AKKO ・  SITE BY: AKKO ・  SITE BY: AKKO ・ SITE BY: AKKO ・i might be narcisist</marquee>
+    </header>
+    <div id="container">
+        <div class="flex">
+        <aside id="sidebar">
+            <div class="note en-only">Welcome! Load a video and its English subtitles, then click any word you don't know.</div>
+            <div id="bio" class="note ja-only">Welcome! Use nyaa.si for video files...</div>
+            <div class="side-sticky">
+            <nav id="navi">
+            <details open=""><summary>Pages</summary>
+            <ul>
+                <li><a href="/course.html">course</a></li>
+                <li><a href="/" aria-current="page">watch</a></li>
+                <li><a href="/reading.html">read</a></li>
+                <li><a href="/podcasts.html">listen</a></li>
+                <li><a href="/grammar.html">grammar</a></li>
+                <li><a href="/review.html">review</a></li>
+                <li><a href="/settings.html">settings</a></li>
+                <li><a href="/about.html">about</a></li>
+            </ul>
+            </details>
+            <details open=""><summary>Watch</summary>
+            <ul>
+                <li><a href="#search-section">search</a></li>
+                <li><a href="#player-section">player</a></li>
+                <li><a href="#mined-section">mined words</a></li>
+            </ul>
+            </details>
+            <details><summary>Keys</summary>
+            <ul class="keys">
+                <li><kbd>space</kbd> play / pause</li>
+                <li><kbd>A</kbd> previous line</li>
+                <li><kbd>S</kbd> replay line</li>
+                <li><kbd>D</kbd> next line</li>
+                <li><kbd>H</kbd> hide subs</li>
+                <li><kbd>T</kbd> 2nd subs: when paused / always / off</li>
+                <li><kbd>F</kbd> full screen</li>
+                <li><kbd>[</kbd> <kbd>]</kbd> sub delay</li>
+                <li><kbd>1</kbd>–<kbd>4</kbd> new / learning / known / ignore the word under the mouse</li>
+            </ul>
+            </details>
+            </nav>
+            <p class="credits en-only">definitions: <a href="https://wordnet.princeton.edu" target="_blank" rel="noopener">WordNet</a> (Princeton) · pronunciation: <a href="https://github.com/cmusphinx/cmudict" target="_blank" rel="noopener">CMU Pronouncing Dictionary</a> · translations: <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0) · recordings: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p>
+            <p class="credits ja-only">dictionary: <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> &amp; <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0) · pitch accent: <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (Wadoku, CC BY-SA 4.0)</p>
+            </div>
+        </aside>
+        <main>
+        <div id="content">
+            <nav class="tabs" aria-label="pages">
+       
+            </nav>
+
+            <!-- SEARCH -->
+            <section id="search-section">
+                <h1><span class="ja-only">アニメ Immersion</span><span class="en-only">Watch</span> <small class="h1-note">| (CHECK THE KEYS SECTION BEFORE USING )</small></h1>
+                <div id="continue" class="continue" hidden>
+                    <h3 class="continue-title"><span class="ja-only">続きから </span><small>continue watching</small></h3>
+                    <div id="continue-list" class="continue-list"></div>
+                </div>
+                <h2 class="dashed-heading">Add subtitles</h2>
+                <div class="note settings-note en-only" data-i18n="watch-en-hint">
+                    <p>Load a video below, then its English subtitles with <b>own subtitle file</b> (.srt / .ass / .vtt). Free English subtitles: <a href="https://www.opensubtitles.org" target="_blank" rel="noopener">OpenSubtitles</a>, <a href="https://subdl.com" target="_blank" rel="noopener">SubDL</a>. Many video files already have English subtitles inside; a tool like MKVToolNix can save them as .srt.</p>
+                    <p>For an American accent, try sitcoms and dramas (<i>Friends</i>, <i>The Office</i>, <i>Modern Family</i>), animated films and YouTube.</p>
+                </div>
+                <form id="os-form" class="bubble search-bar os-form en-only">
+                    <input id="os-query" type="search" placeholder="search English subtitles… (e.g. Friends, Inception)" autocomplete="off">
+                    <input id="os-season" type="number" min="1" placeholder="season" title="season (for shows)">
+                    <input id="os-episode" type="number" min="1" placeholder="episode" title="episode (for shows)">
+                    <button type="submit">search</button>
+                </form>
+                <p id="os-status" class="status en-only"></p>
+                <ul id="os-results" class="file-list os-results en-only" translate="no"></ul>
+                <ol class="flow-steps ja-only" aria-label="how it works">
+                    <li><b>①</b> 探す search</li>
+                    <li><b>②</b> pick the show</li>
+                    <li><b>③</b> pick a Japanese subtitle</li>
+                    <li><b>④</b> 観る watch</li>
+                </ol>
+                <form id="search-form" class="bubble search-bar ja-only">
+                    <select id="search-kind" class="search-kind" aria-label="what to search" title="anime come from AniList + kitsunekko; films and dramas from JP-Subtitles on GitHub">
+                        <option value="anime">アニメ anime</option>
+                        <option value="film">映画・ドラマ films &amp; dramas</option>
+                    </select>
+                    <input id="search-input" type="search" placeholder="search an anime… (e.g. Frieren, 3-gatsu no Lion)" autocomplete="off">
+                    <button type="submit">探す</button>
+                </form>
+                <p id="search-status" class="status"></p>
+                <div id="results" class="results"></div>
+            </section>
+
+            <!-- SELECTED SHOW + SUBTITLES -->
+            <section id="show-section" class="show-layout" hidden>
+                <div class="show-head">
+                    <img id="show-cover" alt="">
+                    <div>
+                        <h2 id="show-native"></h2>
+                        <p id="show-romaji" class="muted"></p>
+                        <p id="show-meta" class="muted"></p>
+                    </div>
+                </div>
+
+                <div class="note sub-browser">
+                    <div class="sub-browser-actions">
+                        <button id="show-toggle" class="show-toggle" title="show / hide the subtitle list">hide list ▴</button>
+                        <button id="show-close" class="show-close" title="close this and the search results">✕</button>
+                    </div>
+                    <h3><span class="step-no">③</span> Japanese subtitles <small>(kitsunekko.net + <a href="https://github.com/Ajatt-Tools/kitsunekko-mirror" target="_blank" rel="noopener">GitHub mirror</a> + <a href="https://github.com/Matchoo95/JP-Subtitles" target="_blank" rel="noopener">JP-Subtitles</a>)</small></h3>
+                    <div class="sub-browser-controls">
+                        <label>folder
+                            <select id="folder-select"></select>
+                        </label>
+                        <label>episode
+                            <input id="file-filter" type="search" placeholder="filter, e.g. 03">
+                        </label>
+                    </div>
+                    <details class="sub-browser-more">
+                        <summary>wrong show? find another folder</summary>
+                        <label class="row">search folders
+                            <input id="folder-filter" type="search" placeholder="type a romaji title…" list="folder-list">
+                            <datalist id="folder-list"></datalist>
+                        </label>
+                    </details>
+                    <p id="files-status" class="status dark"></p>
+                    <ul id="file-list" class="file-list"></ul>
+                </div>
+            </section>
+
+            <!-- PLAYER -->
+            <section id="player-section">
+                <h2 class="dashed-heading">Player</h2>
+
+                <div class="bubble source-bar">
+                    <label class="btn">video file
+                        <input id="video-file" type="file" accept="video/*,.mkv" hidden>
+                    </label>
+                    <form id="url-form" class="url-form">
+                        <input id="video-url" type="url" placeholder="or paste a direct video link (.mp4 / .webm / .m3u8)">
+                        <button type="submit">load</button>
+                    </form>
+                    <label class="btn">own subtitle file
+                        <input id="sub-file" type="file" accept=".srt,.ass,.ssa,.vtt" hidden>
+                    </label>
+                    <label class="btn" title="a translation (English, Spanish, Portuguese…) shown above the video">2nd subtitle file
+                        <input id="sub2-file" type="file" accept=".srt,.ass,.ssa,.vtt" hidden>
+                    </label>
+                </div>
+                <div id="audio-bar" class="bubble audio-bar" hidden>
+                    <label>audio <select id="audio-track"></select></label>
+                    <span id="audio-status" class="audio-status"></span>
+                </div>
+                <div id="sub2-bar" class="bubble sub2-bar" hidden>
+                    <span>2nd subs: <b id="sub2-name"></b></span>
+                    <label>show <select id="sub2-mode"></select></label>
+                    <span class="offset">delay
+                        <button id="sub2-minus" title="2nd subs earlier">−</button>
+                        <output id="sub2-offset">0.0s</output>
+                        <button id="sub2-plus" title="2nd subs later">+</button>
+                    </span>
+                    <button id="sub2-remove" title="remove the 2nd subs">✕</button>
+                </div>
+                <p id="now-playing" class="status"></p>
+                <p id="resume-note" class="status resume-note" hidden></p>
+
+                <div class="player-layout">
+                    <div class="player-col">
+                        <div id="stage" class="stage">
+                            <video id="video" controls controlslist="nofullscreen" playsinline></video>
+                            <div id="sub-overlay" class="sub-overlay" lang="ja"></div>
+                            <div id="sub2-overlay" class="sub2-overlay"></div>
+                            <div id="comp-badge" class="comp-badge" hidden></div>
+                            <p id="stage-empty" class="stage-empty">load a video file or link ↑<br><span class="ja-only">then pick japanese subs from the search</span><span class="en-only">then add its English subtitle file</span></p>
+                        </div>
+
+                        <div class="toolbar player-toolbar">
+                            <div class="toolbar-main">
+                                <button id="prev-line" title="previous line (A)">⏮ line</button>
+                                <button id="replay-line" title="replay line (S)">↻ replay</button>
+                                <button id="next-line" title="next line (D)">line ⏭</button>
+                                <button id="fullscreen" title="full screen with subtitles (F, or double-click the video)">full screen</button>
+                                <button id="transcript-toggle" class="transcript-toggle" aria-pressed="true" title="show / hide the transcript next to the video">transcript</button>
+                            </div>
+                            <details class="player-settings" data-remember="akko-player-settings-open">
+                                <summary title="subtitle look, timing, furigana and pausing"><span class="ja-only">字幕 </span><span class="en-only">subtitle </span>settings</summary>
+                                <div class="player-settings-body">
+                                    <div class="settings-group">
+                                        <span class="settings-label">subtitles</span>
+                                        <label><input id="hide-subs" type="checkbox"> hide</label>
+                                        <label><input id="blur-subs" type="checkbox"> blur</label>
+                                        <span class="offset">delay
+                                            <button id="offset-minus" title="subs earlier ([)">−</button>
+                                            <output id="offset-value">0.0s</output>
+                                            <button id="offset-plus" title="subs later (])">+</button>
+                                        </span>
+                                        <button id="sync-here" title="make the next subtitle line start right now">sync to now</button>
+                                        <label class="size">size <input id="sub-size" type="range" min="16" max="48" value="28"></label>
+                                        <label class="ja-only">ふりがな
+                                            <select id="furigana-mode">
+                                                <option value="unknown">on words I don't know</option>
+                                                <option value="always">always</option>
+                                                <option value="hover">on hover</option>
+                                                <option value="off">off</option>
+                                            </select>
+                                        </label>
+                                        <label title="underline words you don't know (red) and are learning (yellow)"><input id="color-words" type="checkbox" checked> colour words</label>
+                        <label title="underline grammar from the lessons (purple dots)"><input id="grammar-marks" type="checkbox" checked> underline grammar</label>
+                                    </div>
+                                    <div class="settings-group">
+                                        <span class="settings-label">behaviour</span>
+                                        <label title="pause at the end of every line"><input id="auto-pause" type="checkbox"> auto-pause</label>
+                                        <label title="pause while the mouse is on a subtitle line"><input id="hover-pause" type="checkbox" checked> pause on hover</label>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="transcript-col">
+                        <div class="transcript-head">
+                            <span>transcript</span>
+                            <span id="word-stats" class="word-stats"></span>
+                            <label><input id="follow" type="checkbox" checked> follow</label>
+                            <button id="transcript-close" class="transcript-close" title="hide the transcript (the video gets wider)">✕</button>
+                        </div>
+                        <ol id="transcript" class="transcript" lang="ja"></ol>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MINED -->
+            <section id="mined-section">
+                <h2 class="dashed-heading">Mined words <small id="mined-count"></small></h2>
+                <div class="bubble mined-actions">
+                    <button id="export-csv">export for Anki (.tsv)</button>
+                    <button id="clear-mined" class="quiet-danger">clear all</button>
+                </div>
+
+                <ul id="mined" class="mined" lang="ja"></ul>
+                <button id="mined-more" class="more" hidden>show more</button>
+
+                <details id="anki-panel" class="note anki-panel">
+                    <summary>
+                        <span>Anki <small class="anki-summary-hint">settings: deck, fields, auto-send</small></span>
+                        <span id="anki-status" class="anki-status">not connected</span>
+                    </summary>
+                    <div class="anki-body">
+                        <p class="hint" data-i18n="anki-hint">Needs Anki open with the <a href="https://ankiweb.net/shared/info/2055492159" target="_blank" rel="noopener">AnkiConnect</a> add-on (code <code>2055492159</code>).</p>
+                        <div class="row"><button id="anki-connect">connect</button></div>
+                        <label class="row">deck <select id="anki-deck"></select></label>
+                        <label class="row">note type <select id="anki-model"></select></label>
+                        <div id="anki-fields" class="anki-fields"></div>
+                        <label class="row">tags <input id="anki-tags" type="search" placeholder="akko immersion"></label>
+                        <label class="check"><input id="anki-auto" type="checkbox"> send to Anki when I mine a word</label>
+                        <label class="check"><input id="anki-audio" type="checkbox" checked> record the line's audio (replays the line once)</label>
+                        <label class="check"><input id="anki-word-audio" type="checkbox" checked> add the word's pronunciation (JapanesePod101 / Lingua Libre)</label>
+                        <label class="check"><input id="anki-shot" type="checkbox" checked> add a screenshot</label>
+                        <div class="row import-row">
+                            <button id="anki-import">import known words from this deck</button>
+                            <span class="hint">mature cards (interval ≥ 21 days) → known, the rest → learning</span>
+                        </div>
+                        <p id="anki-msg" class="status dark"></p>
+                    </div>
+                </details>
+            </section>
+
+            <div id="popup" class="popup" hidden></div>
+        </div>
+        </main>
+    </div>
+</body>
+</html>

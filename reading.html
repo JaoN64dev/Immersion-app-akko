@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>読む Japanese akko</title>
+    <link href="/style.css" rel="stylesheet" type="text/css" media="all">
+    <script type="module" src="/scripts/site.js"></script>
+    <script type="module" src="/scripts/pages/read.js"></script>
+</head>
+<body>
+    <header>
+     <!-- banner 
+        <img alt="nomnomnami.com" srcset="
+              /images/header.png 1440w,
+              /images/header.png 800w
+            " src="/images/header.png">
+        -->
+        <marquee class="en-only" style="margin-bottom:1em;" scrollamount="4">SITE BY: AKKO • a little every day • SITE BY: AKKO • it's okay not to understand everything • SITE BY: AKKO • just keep listening • SITE BY: AKKO • i might be narcisist</marquee>
+        <marquee class="ja-only" style="margin-bottom:1em;" scrollamount="4">SITE BY: AKKO ・ 毎日読む ・ SITE BY: AKKO ・ 多読 ・ SITE BY: AKKO ・ 分からなくても大丈夫 ・ SITE BY: AKKO ・ i might be narcisist</marquee>
+    </header>
+    <div id="container">
+        <div class="flex">
+        <aside id="sidebar">
+            <div class="note en-only">I`m akko. read books and articles in English, click any word you don't know.</div>
+            <div id="bio" class="note ja-only">I`m akko. read books and manga in japanese, click any word you don't know.Btw use nyaa.si</div>
+            <div class="side-sticky">
+            <nav id="navi">
+            <details open=""><summary>Pages</summary>
+            <ul>
+                <li><a href="/course.html">course</a></li>
+                <li><a href="/">watch</a></li>
+                <li><a href="/reading.html" aria-current="page">read</a></li>
+                <li><a href="/podcasts.html">listen</a></li>
+                <li><a href="/grammar.html">grammar</a></li>
+                <li><a href="/review.html">review</a></li>
+                <li><a href="/settings.html">settings</a></li>
+                <li><a href="/about.html">about</a></li>
+            </ul>
+            </details>
+            <details open=""><summary>Read</summary>
+            <ul>
+                <li><a href="#library-section" data-mode-link="text">texts</a></li>
+                <li class="ja-only"><a href="#manga-section" data-mode-link="manga">manga</a></li>
+            </ul>
+            </details>
+            <details><summary>Keys</summary>
+            <ul class="keys">
+                <li><kbd>1</kbd>–<kbd>4</kbd> new / learning / known / ignore the word under the mouse</li>
+                <li class="ja-only"><kbd>←</kbd> <kbd>→</kbd> turn the manga page</li>
+                <li class="ja-only"><kbd>T</kbd> show all manga text</li>
+                <li class="ja-only"><kbd>+</kbd> <kbd>−</kbd> zoom the manga page, <kbd>0</kbd> reset zoom</li>
+            </ul>
+            </details>
+            </nav>
+            <p class="credits en-only">definitions: <a href="https://wordnet.princeton.edu" target="_blank" rel="noopener">WordNet</a> (Princeton) · pronunciation: <a href="https://github.com/cmusphinx/cmudict" target="_blank" rel="noopener">CMU Pronouncing Dictionary</a> · translations: <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0) · recordings: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></p>
+            <p class="credits ja-only">dictionary: <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> &amp; <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0) · pitch accent: <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (Wadoku, CC BY-SA 4.0)</p>
+            </div>
+        </aside>
+        <main>
+        <div id="content">
+            <nav class="tabs" aria-label="pages">
+                <a class="tab" href="/course.html"><span class="ja-only">道 </span><small translate="no">course</small></a>
+                <a class="tab" href="/"><span class="ja-only">観る </span><small translate="no">watch</small></a>
+                <a class="tab" href="/reading.html" aria-current="page"><span class="ja-only">読む </span><small translate="no">read</small></a>
+                <a class="tab" href="/podcasts.html"><span class="ja-only">聴く </span><small translate="no">listen</small></a>
+                <a class="tab" href="/grammar.html"><span class="ja-only">文法 </span><small translate="no">grammar</small></a>
+                <a class="tab" href="/review.html"><span class="ja-only">復習 </span><small translate="no">review</small></a>
+                <a class="tab" href="/settings.html"><span class="ja-only">設定 </span><small translate="no">settings</small></a>
+                <a class="tab" href="/about.html"><span class="ja-only">私 </span><small translate="no">about</small></a>
+            </nav>
+
+            <h1><span class="ja-only">読む </span>Reading</h1>
+
+            <div class="mode-switch ja-only" role="tablist">
+                <button role="tab" data-mode="text" aria-selected="true">text</button>
+                <button role="tab" data-mode="manga" aria-selected="false">manga</button>
+            </div>
+
+            <!-- ============ TEXT ============ -->
+            <div id="text-mode">
+                <section id="library-section">
+                    <div class="bubble library-actions">
+                        <button id="paste-open">paste text</button>
+                        <label class="btn">open a file
+                            <input id="text-file" type="file" accept=".txt,.html,.htm,.xhtml,.epub,.srt,.ass,.ssa,.vtt" hidden>
+                        </label>
+                        <span class="hint-light">.txt · .epub · .html · subtitles</span>
+                    </div>
+
+                    <form id="paste-form" class="note paste-form" hidden>
+                        <label class="row">title <input id="paste-title" type="search" placeholder="untitled"></label>
+                        <textarea id="paste-text" lang="ja" rows="8" placeholder="ここに日本語の文章を貼り付けてください…"></textarea>
+                        <div class="row-buttons">
+                            <button type="submit">read it</button>
+                            <button type="button" id="paste-cancel">cancel</button>
+                        </div>
+                    </form>
+                    <p id="library-status" class="status"></p>
+
+                    <h2 class="dashed-heading">Library</h2>
+                    <ul id="library" class="library"></ul>
+                </section>
+
+                <section id="reader-section" hidden>
+                    <div class="bubble reader-bar">
+                        <button id="reader-back" title="back to the library">← library</button>
+                        <b id="reader-title" class="reader-title" lang="ja"></b>
+                        <span id="reader-stats" class="word-stats"></span>
+                        <span id="reader-badge" class="comp-badge inline" hidden></span>
+                    </div>
+                    <div class="toolbar reader-tools">
+                        <label>size <input id="reader-size" type="range" min="14" max="36" value="22"></label>
+                        <label class="ja-only"><input id="reader-vertical" type="checkbox"> vertical 縦書き</label>
+                        <span class="sep"></span>
+                        <label class="ja-only">ふりがな
+                            <select id="furigana-mode">
+                                <option value="unknown">on words I don't know</option>
+                                <option value="always">always</option>
+                                <option value="hover">on hover</option>
+                                <option value="off">off</option>
+                            </select>
+                        </label>
+                        <label title="underline words you don't know (red) and are learning (yellow)"><input id="color-words" type="checkbox" checked> colour words</label>
+                        <label title="underline grammar from the lessons (purple dots)"><input id="grammar-marks" type="checkbox" checked> underline grammar</label>
+                    </div>
+                    <article id="reader-text" class="reader-text" lang="ja"></article>
+                </section>
+            </div>
+
+            <!-- ============ MANGA ============ -->
+            <div id="manga-mode" hidden>
+                <section id="manga-section">
+                    <div class="bubble library-actions">
+                        <label class="btn">open pages
+                            <input id="manga-files" type="file" multiple accept="image/*,.cbz,.zip,.mokuro,.json" hidden>
+                        </label>
+                        <label class="btn">open a folder
+                            <input id="manga-folder" type="file" webkitdirectory multiple hidden>
+                        </label>
+                        <span class="hint-light">images · .cbz / .zip · + a .mokuro file for clickable text</span>
+                    </div>
+                    <p class="note manga-hint" data-i18n="manga-hint">
+                        Manga text is part of the picture, so it needs OCR to be clickable.
+                        Open the pages and press <b>OCR this volume</b>: <a href="https://github.com/kha-white/mokuro" target="_blank" rel="noopener">mokuro</a>
+                        reads them on this computer (needs <code>pip install mokuro</code> once), and the text is saved so it only happens once per volume.
+                        You can also open a <code>.mokuro</code> file you made yourself together with the pages.
+                    </p>
+                    <p id="manga-status" class="status"></p>
+
+                    <div id="manga-recent-wrap" hidden>
+                        <h3 class="continue-title"><span class="ja-only">続きから </span><small>continue reading</small></h3>
+                        <div id="manga-recent" class="continue-list"></div>
+                    </div>
+                </section>
+
+                <section id="manga-viewer" hidden>
+                    <div class="bubble reader-bar">
+                        <b id="manga-title" class="reader-title" lang="ja"></b>
+                        <span id="manga-stats" class="word-stats"></span>
+                        <span id="manga-badge" class="comp-badge inline" hidden></span>
+                    </div>
+                    <div id="manga-ocr-bar" class="bubble manga-ocr-bar" hidden>
+                        <button id="manga-ocr" title="read the text on every page with mokuro, on this computer">OCR this volume</button>
+                        <span id="manga-ocr-status" class="manga-ocr-status"></span>
+                        <button id="manga-ocr-cancel" hidden>cancel</button>
+                    </div>
+                    <div class="toolbar manga-tools">
+                        <button id="manga-next" title="next page (←)">◀ next</button>
+                        <span id="manga-page" class="manga-page">1 / 1</span>
+                        <button id="manga-prev" title="previous page (→)">prev ▶</button>
+                        <input id="manga-slider" type="range" min="0" max="0" value="0" dir="rtl">
+                        <span class="sep"></span>
+                        <label><input id="manga-double" type="checkbox"> two pages</label>
+                        <label title="show every text box (T)"><input id="manga-showtext" type="checkbox"> show text</label>
+                        <span class="sep"></span>
+                        <span class="offset" title="zoom the page">zoom
+                            <button id="manga-zoom-minus" title="zoom out (-)">−</button>
+                            <output id="manga-zoom-level" class="manga-zoom-level" title="click to reset zoom">100%</output>
+                            <button id="manga-zoom-plus" title="zoom in (+)">+</button>
+                        </span>
+                    </div>
+                    <div class="manga-viewport">
+                        <div id="manga-stage" class="manga-stage"></div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="popup" class="popup" hidden></div>
+        </div>
+        </main>
+    </div>
+</body>
+</html>
