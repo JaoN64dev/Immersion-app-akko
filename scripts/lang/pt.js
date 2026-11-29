@@ -999,6 +999,8 @@ export default {
         "the handwriting recognition needs the internet the first time": "o reconhecimento de escrita precisa de internet na primeira vez",
         "look up": "procurar",
         "draw": "desenhar",
+        "English": "inglês",
+        "This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.": "Este episódio também tem áudio em {lang}: o akko troca para ele assim que o episódio terminar de baixar.",
     },
 
 

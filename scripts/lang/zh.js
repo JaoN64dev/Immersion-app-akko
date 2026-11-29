@@ -950,6 +950,8 @@ export default {
         "the handwriting recognition needs the internet the first time": "手写识别第一次需要联网",
         "look up": "查询",
         "draw": "手写",
+        "English": "英语",
+        "This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.": "这一集还有{lang}音轨：下载完成后 akko 会自动切换过去。",
     },
 
     // data-i18n blocks (whole paragraphs with links). Empty until those paragraphs are keyed: a missing

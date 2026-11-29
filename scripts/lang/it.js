@@ -1017,6 +1017,8 @@ export default {
         "the handwriting recognition needs the internet the first time": "il riconoscimento della scrittura richiede internet la prima volta",
         "look up": "cerca",
         "draw": "disegna",
+        "English": "inglese",
+        "This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.": "Questo episodio ha anche l'audio in {lang}: akko ci passa appena l'episodio ha finito di scaricarsi.",
     },
 
     // data-i18n blocks (whole paragraphs with links).
