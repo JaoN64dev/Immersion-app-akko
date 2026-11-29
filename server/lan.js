@@ -15,7 +15,7 @@ const os = require('os');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { DATA } = require('./paths');
+const { DATA, writeJson } = require('./paths');
 
 const router = express.Router();
 const FILE = path.join(DATA, 'lan.json');
@@ -34,10 +34,7 @@ const hash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 function read() {
   try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { enabled: false, pin: newPin(), tokens: [] }; }
 }
-function save(cfg) {
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(cfg, null, 2));
-}
+const save = (cfg) => writeJson(FILE, cfg, { pretty: true });
 
 // this computer's addresses on the home network
 function addresses() {

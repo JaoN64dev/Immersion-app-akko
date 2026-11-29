@@ -27,7 +27,7 @@ const express = require('express');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { DATA } = require('./paths');
+const { DATA, writeJson } = require('./paths');
 const words = require('./words');
 const sync = require('./sync');
 const { cloudUrl } = require('./diagnostics');
@@ -48,11 +48,7 @@ function read() {
   state.pushed = state.pushed || {};
   return state;
 }
-function save() {
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(state));
-  fs.renameSync(`${FILE}.tmp`, FILE);
-}
+const save = () => writeJson(FILE, state);
 function signedOut(reason = '') {
   state = { since: {}, pushed: {}, error: reason };
   save();
