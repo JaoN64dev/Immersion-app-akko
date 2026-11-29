@@ -21,8 +21,3 @@ export function tickPresence(payload) {
     if (Date.now() - lastSent < MIN_INTERVAL) return;
     send(payload);
 }
-
-// Nothing is open anymore: back to the plain default presence.
-export function clearPresence() {
-    send({});
-}

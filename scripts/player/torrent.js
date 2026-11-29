@@ -114,7 +114,6 @@ async function start(request) {
 // A magnet link, or a link to a .torrent, pasted in the link box
 export const openLink = (link) => start(() => postJson("/api/torrent",
     isMagnet(link) ? { magnet: link.trim() } : { url: link.trim() }));
-export const openMagnet = openLink;
 
 // A .torrent file picked or dropped
 export const openTorrentFile = (file) => start(async () => {

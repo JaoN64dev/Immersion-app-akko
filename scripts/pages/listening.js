@@ -11,7 +11,7 @@
 // {set, heading, level, at}}, "akko-listening-view" (level, speed, voice, show text, exam mode).
 
 import { $ } from "../core/dom.js";
-import { store, escapeHtml, getJson } from "../core/utils.js";
+import { store, escapeHtml, getJson, shuffle } from "../core/utils.js";
 import * as popup from "../popup.js";
 import { initKeys } from "../keys.js";
 import { tokenize, tokensHtml, plainHtml, recolor } from "../words/render.js";
@@ -62,11 +62,6 @@ const TASKS = {
     summary: "Listen to the whole talk: the question only comes at the end.",
 };
 
-const shuffle = (list) => {
-    const a = [...list];
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    return a;
-};
 const onButton = () => document.activeElement?.tagName === "BUTTON";
 const other = (voice) => (voice === "man" ? "woman" : "man");
 const kindOf = (q) => q.kind || round.kind;

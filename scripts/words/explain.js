@@ -139,4 +139,3 @@ export async function explainSentence(sentence) {
     explainWithModel(ai, sentence, found);
 }
 
-export { SETTINGS as ASSISTANT_SETTINGS };

@@ -30,4 +30,3 @@ export async function sayWord(word, reading = "") {
     await saySentence(reading || word);
 }
 
-export const stopSaying = () => speech.stop();
