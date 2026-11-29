@@ -10,8 +10,8 @@ import { t } from "../i18n.js";
 import { cueIndexAt, cueStart, cueEnd } from "./cues.js";
 import * as dualAudio from "./dual-audio.js";
 import { pitchTrack, semitones, compare } from "../core/prosody.js";
+import { decodeMono } from "../core/wav.js";
 
-const RATE = 16000;
 const ui = {
     panel: $("#shadow-panel"), status: $("#shadow-status"), canvas: $("#shadow-canvas"), score: $("#shadow-score"),
     original: $("#shadow-play-original"), yours: $("#shadow-play-yours"), again: $("#shadow-again"), close: $("#shadow-close"),
@@ -76,17 +76,6 @@ async function recordYou(seconds) {
     }
 }
 
-async function samplesOf(blob) {
-    const ctx = new OfflineAudioContext(1, 1, RATE);
-    const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-    const mono = new Float32Array(audio.length);
-    for (let c = 0; c < audio.numberOfChannels; c++) {
-        const d = audio.getChannelData(c);
-        for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels;
-    }
-    return { samples: mono, rate: audio.sampleRate };
-}
-
 // Both melodies, each across the whole width (so a faster or slower line still lines up by eye)
 // leading and trailing silence off, so the two melodies line up by eye
 const trim = (line) => { const first = line.findIndex((v) => v !== null); if (first < 0) return []; let last = line.length - 1; while (line[last] === null) last--; return line.slice(first, last + 1); };
@@ -142,7 +131,7 @@ export async function shadowLine(again = false) {
         say(t("comparing…"));
         setClip("original", originalBlob);
         setClip("yours", yoursBlob);
-        const [o, y] = await Promise.all([samplesOf(originalBlob), samplesOf(yoursBlob)]);
+        const [o, y] = await Promise.all([decodeMono(originalBlob), decodeMono(yoursBlob)]);
         const to = pitchTrack(o.samples, o.rate), ty = pitchTrack(y.samples, y.rate);
         const result = compare(to, ty);
         last = { original: to, yours: ty, result, rates: [o.rate, y.rate], seconds: [o.samples.length / o.rate, y.samples.length / y.rate] };

@@ -29,14 +29,21 @@ export function encodeWav(samples, rate = RATE) {
     return out.buffer;
 }
 
-// An audio file -> WAV bytes, decoded and resampled to 16 kHz by the browser, channels mixed to one
-export async function audioFileToWav(file) {
+// An audio file or recording -> {samples, rate}: decoded and resampled to 16 kHz by the browser,
+// channels mixed to one (also what shadowing analyses)
+export async function decodeMono(blob) {
     const ctx = new OfflineAudioContext(1, 1, RATE);
-    const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+    const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
     const mono = new Float32Array(audio.length);
     for (let c = 0; c < audio.numberOfChannels; c++) {
         const data = audio.getChannelData(c);
         for (let i = 0; i < data.length; i++) mono[i] += data[i] / audio.numberOfChannels;
     }
-    return encodeWav(mono, audio.sampleRate);
+    return { samples: mono, rate: audio.sampleRate };
+}
+
+// An audio file -> WAV bytes
+export async function audioFileToWav(file) {
+    const { samples, rate } = await decodeMono(file);
+    return encodeWav(samples, rate);
 }

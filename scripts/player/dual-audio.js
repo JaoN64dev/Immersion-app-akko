@@ -17,10 +17,10 @@ const COPY = {
     flac: ["flac", "audio/flac"], mp3: ["mp3", "audio/mpeg"],
 };
 const LANGS = { jpn: "🇯🇵 Japanese", ja: "🇯🇵 Japanese", eng: "English", en: "English", und: "unknown language" };
-const isJapanese = (t) => /^(jpn|ja|jap)$/i.test(t.lang) || /japanese|日本語/i.test(t.title);
-const isEnglish = (t) => /^(eng|en)$/i.test(t.lang) || /english|英語/i.test(t.title);
+export const isJapanese = (t) => /^(jpn|ja|jap)$/i.test(t.lang) || /japanese|日本語/i.test(t.title);
+export const isEnglish = (t) => /^(eng|en)$/i.test(t.lang) || /english|英語/i.test(t.title);
 // the track in the language you're learning
-const isWanted = (t) => (learningEnglish() ? isEnglish(t) : isJapanese(t));
+export const isWanted = (t) => (learningEnglish() ? isEnglish(t) : isJapanese(t));
 
 const ui = { bar: $("#audio-bar"), select: $("#audio-track"), status: $("#audio-status") };
 

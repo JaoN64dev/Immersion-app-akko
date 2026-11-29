@@ -33,7 +33,6 @@ let rec = null;                // the open text
 let tokens = [];               // tokens per paragraph (undefined until analysed)
 
 // the open text and where we are in it, for the read-aloud button in read.js
-export const currentRec = () => rec;
 export const currentPosition = () => (rec ? rec.position : 0);
 let job = 0;                   // bumps when another text opens, so old batches are dropped
 let onClose = () => {};

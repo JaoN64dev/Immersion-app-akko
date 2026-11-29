@@ -2,7 +2,7 @@
 // a quiz and a "learned" mark. The open lesson is in the address (#te-iru).
 
 import { $ } from "../core/dom.js";
-import { store, escapeHtml } from "../core/utils.js";
+import { store, escapeHtml, shuffle } from "../core/utils.js";
 import * as popup from "../popup.js";
 import { initKeys } from "../keys.js";
 import { tokenize, tokensHtml, plainHtml, recolor } from "../words/render.js";
@@ -156,11 +156,6 @@ async function tokenizeExamples(l, myJob) {
 
 // ---------- quiz ----------
 
-const shuffle = (list) => {
-    const a = [...list];
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    return a;
-};
 const normalize = (s) => s.replace(/[\s。．.!！?？、,]/g, "").toLowerCase();
 
 function renderQuiz(l) {

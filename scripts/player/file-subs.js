@@ -7,7 +7,6 @@
 import { $ } from "../core/dom.js";
 import { escapeHtml } from "../core/utils.js";
 import { state } from "../core/state.js";
-import { learningEnglish } from "../core/target.js";
 import * as dualAudio from "./dual-audio.js";
 import { loadSubtitleText } from "./cues.js";
 import * as subs2 from "./subs2.js";
@@ -15,9 +14,7 @@ import * as subs2 from "./subs2.js";
 const ui = { bar: $("#filesub-bar"), select: $("#filesub-track"), main: $("#filesub-main"), second: $("#filesub-2nd"), status: $("#filesub-status") };
 
 const LANGS = { jpn: "Japanese", ja: "Japanese", jap: "Japanese", eng: "English", en: "English", por: "Portuguese", pt: "Portuguese", spa: "Spanish", es: "Spanish" };
-const isJapanese = (t) => /^(jpn|ja|jap)$/i.test(t.lang) || /japanese|日本語/i.test(t.title);
-const isEnglish = (t) => /^(eng|en)$/i.test(t.lang) || /english/i.test(t.title);
-const isWanted = (t) => (learningEnglish() ? isEnglish(t) : isJapanese(t));
+const { isWanted } = dualAudio;                // the track in the language you learn
 
 let tracks = [];
 const say = (text) => { ui.status.textContent = text; };
