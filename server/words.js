@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
-const { DATA } = require('./paths');
+const { DATA, writeJson } = require('./paths');
 
 const router = express.Router();
 const FILE = path.join(DATA, 'words.json');
@@ -46,10 +46,7 @@ function save() {
 function writeNow() {
   clearTimeout(timer);
   timer = null;
-  if (!cache) return;
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(cache));
-  fs.renameSync(`${FILE}.tmp`, FILE);
+  if (cache) writeJson(FILE, cache);
 }
 process.on('exit', () => { if (timer) writeNow(); });
 

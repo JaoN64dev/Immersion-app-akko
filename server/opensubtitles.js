@@ -14,7 +14,8 @@ const path = require('path');
 const express = require('express');
 const { asyncRoute } = require('./http');
 
-const FILE = path.join(require('./paths').DATA, 'opensubtitles.json');
+const { DATA, writeJson } = require('./paths');
+const FILE = path.join(DATA, 'opensubtitles.json');
 const API = 'https://api.opensubtitles.com/api/v1';
 // OpenSubtitles asks every app to send its name and version
 const APP = 'akko v1.0';
@@ -30,8 +31,7 @@ function settings() {
 
 function save(next) {
   config = next;
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(next, null, 2));
+  writeJson(FILE, next, { pretty: true });
 }
 
 const status = () => ({ configured: !!settings().apiKey, user: settings().token ? settings().username : null });

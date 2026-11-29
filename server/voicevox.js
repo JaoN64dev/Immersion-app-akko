@@ -19,7 +19,7 @@ const path = require('path');
 const { spawn, execFile } = require('child_process');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
-const { DATA } = require('./paths');
+const { DATA, readJson, writeJson } = require('./paths');
 
 const router = express.Router();
 const PORT = Number(process.env.AKKO_VOICEVOX_PORT) || 50021;      // another port: tests
@@ -35,12 +35,9 @@ let engine = null;                    // the engine process akko started
 let progress = null;                  // installing: {done, total, step}
 let error = '';
 
-const readConfig = () => { try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')); } catch { return {}; } };
+const readConfig = () => readJson(CONFIG, {});
 const autostart = () => readConfig().autostart !== false;
-function saveConfig(changes) {
-  fs.mkdirSync(DIR, { recursive: true });
-  fs.writeFileSync(CONFIG, JSON.stringify({ ...readConfig(), ...changes }, null, 2));
-}
+const saveConfig = (changes) => writeJson(CONFIG, { ...readConfig(), ...changes }, { pretty: true });
 
 async function answering() {
   try {

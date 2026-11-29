@@ -22,7 +22,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
-const { DATA } = require('./paths');
+const { DATA, readJson, writeJson } = require('./paths');
 
 const router = express.Router();
 const DIR = path.join(DATA, 'sync');
@@ -41,14 +41,6 @@ const collections = new Map();        // name -> {floor, records}
 const dirty = new Set();
 let mediaIndex = null;
 
-function readJson(file, fallback) {
-  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
-}
-function writeJson(file, value) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify(value));
-  fs.renameSync(`${file}.tmp`, file);
-}
 
 function getMeta() {
   if (!meta) meta = readJson(META, null);

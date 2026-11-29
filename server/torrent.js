@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const { DATA } = require('./paths');
+const { DATA, readJson, writeJson } = require('./paths');
 
 const DIR = path.join(DATA, 'torrents');
 const INDEX = path.join(DIR, 'index.json');
@@ -35,13 +35,8 @@ const isMagnet = (m) => /^magnet:\?/i.test(m) && /xt=urn:btih:[a-z0-9]{32,40}/i.
 
 // ---------- the torrents akko kept ----------
 
-function readIndex() {
-    try { return JSON.parse(fs.readFileSync(INDEX, 'utf8')); } catch { return {}; }
-}
-function writeIndex(index) {
-    fs.mkdirSync(DIR, { recursive: true });
-    fs.writeFileSync(INDEX, JSON.stringify(index, null, 1));
-}
+const readIndex = () => readJson(INDEX, {});
+const writeIndex = (index) => writeJson(INDEX, index, { pretty: true });
 
 // ---------- the client, made on first use ----------
 

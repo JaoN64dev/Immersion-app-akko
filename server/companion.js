@@ -26,7 +26,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { DATA } = require('./paths');
+const { DATA, writeJson } = require('./paths');
 const wordList = require('./words');
 const sync = require('./sync');
 
@@ -46,12 +46,7 @@ function read() {
   if (!cache || !cache.epoch) cache = { epoch: crypto.randomBytes(6).toString('hex'), next: 1, log: [], app: { anki: null, native: '', at: 0 }, seen: 0 };
   return cache;
 }
-function save() {
-  fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  const tmp = `${FILE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(cache));
-  fs.renameSync(tmp, FILE);
-}
+const save = () => writeJson(FILE, cache);
 
 const text = (v, max = 2000) => String(v ?? '').slice(0, max);
 const langOf = (l) => (l === 'en' ? 'en' : 'ja');
