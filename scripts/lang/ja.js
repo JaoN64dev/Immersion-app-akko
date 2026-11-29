@@ -1005,6 +1005,8 @@ export default {
         "the handwriting recognition needs the internet the first time": "手書き認識は初回だけインターネットが必要です",
         "look up": "調べる",
         "draw": "手書き",
+        "English": "英語",
+        "This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.": "このエピソードには{lang}の音声もあります：ダウンロードが終わりしだい、akko がそちらに切り替えます。",
     },
 
 

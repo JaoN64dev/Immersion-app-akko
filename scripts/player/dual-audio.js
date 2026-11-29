@@ -147,6 +147,28 @@ export async function extractAudioWav(onProgress) {
     return data;
 }
 
+// The tracks in (the start of) a file, without opening it in the player: a video's container lists
+// its tracks at the beginning, so the first few MB of a torrent episode are enough. -> {audio, subtitles,
+// needsSwitch: there's a track in the language you learn and it isn't the one browsers play (the first)}
+// or null while ffmpeg is busy with something else.
+export async function probeTracks(f) {
+    if (busy) return null;
+    const ff = await getFFmpeg();
+    await ff.createDir("/probe").catch(() => { /* there already */ });
+    await ff.mount("WORKERFS", { files: [f] }, "/probe");
+    try {
+        const { lines } = await run(["-hide_banner", "-i", `/probe/${f.name}`]);   // exits with an error, prints the streams
+        const audioTracks = parseStreams(lines);
+        return {
+            audio: audioTracks,
+            subtitles: parseStreams(lines, "Subtitle"),
+            needsSwitch: audioTracks.length > 1 && !isWanted(audioTracks[0]) && audioTracks.some(isWanted),
+        };
+    } finally {
+        await ff.unmount("/probe").catch(() => {});
+    }
+}
+
 function label(t) {
     return [LANGS[t.lang] || t.lang, t.codec, t.title, t.isDefault && "(default)"].filter(Boolean).join(" · ");
 }

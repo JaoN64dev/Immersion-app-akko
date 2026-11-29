@@ -950,6 +950,8 @@ export default {
         "the handwriting recognition needs the internet the first time": "손글씨 인식은 처음 한 번 인터넷이 필요합니다",
         "look up": "찾기",
         "draw": "손글씨",
+        "English": "영어",
+        "This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.": "이 에피소드에는 {lang} 오디오도 있습니다: 다운로드가 끝나는 대로 akko가 그쪽으로 바꿉니다.",
     },
 
     // data-i18n blocks (whole paragraphs with links). Empty until those paragraphs are keyed: a missing

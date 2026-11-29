@@ -951,6 +951,8 @@ export default {
         "the handwriting recognition needs the internet the first time": "для распознавания рукописного ввода в первый раз нужен интернет",
         "look up": "найти",
         "draw": "нарисовать",
+        "English": "английский",
+        "This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.": "В этой серии есть и аудио на языке «{lang}»: akko переключится на него, как только серия докачается.",
     },
 
     // data-i18n blocks (whole paragraphs with links). Empty until those paragraphs are keyed: a missing

@@ -10,6 +10,12 @@
 //
 // The torrent bar says how the download goes and deletes the files; leaving the torrent (another
 // video, or closing the page) stops the sharing.
+//
+// Several audio tracks (a "Dual Audio" release, English first): browsers only play the first one,
+// and the audio switcher (scripts/player/dual-audio.js) needs the whole file. So the start of the
+// episode is read to see its tracks, the bar says when the language you learn is there but not first,
+// and once the episode has finished downloading it goes to the switcher like a file from this
+// computer: the right track plays, and the subtitles inside the file can be picked too.
 
 import { $, el } from "../core/dom.js";
 import { postJson, getJson, store, episodeOf } from "../core/utils.js";
@@ -17,8 +23,10 @@ import { t } from "../i18n.js";
 import { KEY as PROGRESS_KEY } from "../progress.js";
 import * as playlist from "./playlist.js";
 import { pickEpisode } from "./torrent-episodes.js";
+import * as dualAudio from "./dual-audio.js";
+import { learningEnglish } from "../core/target.js";
 
-const ui = { bar: $("#torrent-bar"), status: $("#torrent-status"), del: $("#torrent-delete") };
+const ui = { bar: $("#torrent-bar"), status: $("#torrent-status"), del: $("#torrent-delete"), audio: $("#torrent-audio") };
 
 const LINK = /^\/api\/torrent\/([a-f0-9]{40})\/(\d+)\//;
 const PREFETCH_AT = 0.8;          // this far into an episode, the next one starts downloading
@@ -51,7 +59,8 @@ async function refresh() {
     try {
         const s = await getJson(`/api/torrent/${current}`);
         if (!s.running) { say(t("not sharing now")); return; }
-        const playing = (s.files || []).find((f) => f.index === indexOf(el.video.currentSrc.replace(location.origin, "")));
+        const playing = (s.files || []).find((f) => f.index === indexOf(playingLink()));
+        if (playing && playing.progress >= 100) loadWhole(playingLink());
         say(t("⇣ {down} · ⇡ {up} · {peers} peers · {pct}% of this episode here")
             .replace("{down}", mb(s.down)).replace("{up}", mb(s.up)).replace("{peers}", String(s.peers))
             .replace("{pct}", String(playing ? playing.progress : 0)));
@@ -73,6 +82,8 @@ export function leaving(nextUrl = "") {
     if (!current || hashOf(nextUrl) === current) return;
     navigator.sendBeacon(`/api/torrent/${current}/stop`);
     if (playlist.tag() === current) playlist.set([]);
+    audioFor = null;
+    if (ui.audio) ui.audio.hidden = true;
     current = null;
     files = [];
     clearInterval(poll);
@@ -85,6 +96,7 @@ export async function attach(url) {
     const hash = hashOf(url);
     if (!hash) return;
     show(hash);
+    if (!audioFor || audioFor.link !== url) probeAudio(url);
     if (!files.length) {
         try { const s = await getJson(`/api/torrent/${hash}`); if (s.files) files = watchingOrder(s.files); } catch { /* single episode then */ }
     }
@@ -122,6 +134,47 @@ export const openTorrentFile = (file) => start(async () => {
     if (!res.ok) throw new Error(body.error || `request failed (${res.status})`);
     return body;
 });
+
+// ---------- several audio tracks ----------
+
+const PROBE_BYTES = 8 * 1024 * 1024;   // a container lists its tracks at the start
+let audioFor = null;                    // {link, probe, loading, loaded} of the episode playing
+const playingLink = () => el.video.currentSrc.replace(location.origin, "");
+const fileName = (link) => decodeURIComponent(link.split("/").pop());
+
+async function probeAudio(link) {
+    const a = audioFor = { link, probe: null, loading: false, loaded: false };
+    if (ui.audio) ui.audio.hidden = true;
+    try {
+        const res = await fetch(link, { headers: { Range: `bytes=0-${PROBE_BYTES - 1}` } });
+        const start = await res.blob();
+        if (audioFor !== a) return;
+        a.probe = await dualAudio.probeTracks(new File([start], fileName(link)));
+        if (audioFor !== a || !a.probe || !a.probe.needsSwitch || !ui.audio) return;
+        ui.audio.hidden = false;
+        ui.audio.textContent = t("This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.")
+            .replace("{lang}", t(learningEnglish() ? "English" : "Japanese"));
+    } catch { /* no probe: the episode plays as the browser picks */ }
+}
+
+// The whole episode is here: to the audio switcher, when it has more than one audio track or text
+// subtitles inside (otherwise there's nothing to gain from reading it all into the page)
+async function loadWhole(link) {
+    const a = audioFor;
+    if (!a || a.link !== link || a.loaded || a.loading || !a.probe) return;
+    if (a.probe.audio.length < 2 && !a.probe.subtitles.some(dualAudio.isTextSubtitle)) return;
+    a.loading = true;
+    try {
+        const whole = await (await fetch(link)).blob();
+        if (audioFor !== a || playingLink() !== link) return;
+        a.loaded = true;
+        if (ui.audio) ui.audio.hidden = true;
+        const saved = (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).audioTrack;
+        dualAudio.load(new File([whole], fileName(link)), saved);
+    } catch { /* tried again on the next poll */ } finally {
+        a.loading = false;
+    }
+}
 
 // Near the end of an episode, ask for the start of the next one: the server then fetches it while
 // this one finishes, so "Next episode" plays at once
