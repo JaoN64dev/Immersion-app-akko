@@ -187,25 +187,31 @@ async function recordClip(player, from, start, end) {
             setTimeout(resolve, 1000);
         });
     }
-    const tracks = stream.getAudioTracks();
-    if (!tracks.length) throw new Error("no audio track to record");
+    // a captured track left running keeps tapping the element's sound for as long as the page
+    // lives: one more per card mined, until what you hear lags the picture and the subtitles
+    try {
+        const tracks = stream.getAudioTracks();
+        if (!tracks.length) throw new Error("no audio track to record");
 
-    const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime });
-    const chunks = [];
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise((resolve) => { rec.onstop = resolve; });
-    rec.start();
+        const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime });
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        const stopped = new Promise((resolve) => { rec.onstop = resolve; });
+        rec.start();
 
-    const deadline = performance.now() + (end - start + 3) * 1000;
-    await new Promise((resolve) => {
-        const check = () => (player.currentTime >= end + 0.2 || player.paused || player.ended || performance.now() > deadline)
-            ? resolve() : setTimeout(check, 30);
-        check();
-    });
-    player.pause();
-    rec.stop();
-    await stopped;
-    return { data: await blobToBase64(new Blob(chunks, { type: mime })), ext: mime.includes("ogg") ? "ogg" : "webm" };
+        const deadline = performance.now() + (end - start + 3) * 1000;
+        await new Promise((resolve) => {
+            const check = () => (player.currentTime >= end + 0.2 || player.paused || player.ended || performance.now() > deadline)
+                ? resolve() : setTimeout(check, 30);
+            check();
+        });
+        player.pause();
+        rec.stop();
+        await stopped;
+        return { data: await blobToBase64(new Blob(chunks, { type: mime })), ext: mime.includes("ogg") ? "ogg" : "webm" };
+    } finally {
+        stream.getTracks().forEach((tr) => tr.stop());
+    }
 }
 
 async function captureMedia(item, media, wantShot, wantAudio) {
