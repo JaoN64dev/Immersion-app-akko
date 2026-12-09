@@ -111,8 +111,12 @@ initKeys({
     i: skip.markKey,
     n: playlist.next,
     r: () => shadow.shadowLine(),
-    "[": () => cues.nudgeOffset(-0.1),
-    "]": () => cues.nudgeOffset(0.1),
+    "[": (e) => cues.nudgeOffset(e.shiftKey ? -1 : -0.1),
+    "]": (e) => cues.nudgeOffset(e.shiftKey ? 1 : 0.1),
+    "{": () => cues.nudgeOffset(-1),        // Shift+[ on most keyboards
+    "}": () => cues.nudgeOffset(1),
+    z: cues.syncNextToNow,
+    x: cues.syncShownToNow,
 });
 
 // collapsible panels that remember being open (e.g. the player's "字幕 settings")

@@ -248,11 +248,15 @@ function silenceVideo(on) {
     if (!gain) {
         if (!on) return;
         const ctx = new AudioContext();
+        // once routed here the video's sound can never leave Web Audio again, so a context the
+        // system suspended (sleep, headphones plugged in or out) must be woken up, or the
+        // video's clock and what you hear drift apart until the app restarts
+        ctx.addEventListener("statechange", () => { if (ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); });
         gain = ctx.createGain();
         ctx.createMediaElementSource(el.video).connect(gain).connect(ctx.destination);
     }
     gain.gain.value = on ? 0 : 1;
-    gain.context.resume();
+    gain.context.resume().catch(() => {});
 }
 
 function useTrack(url) {
@@ -297,15 +301,30 @@ export function init() {
 
     // keep the audio glued to the video
     const v = el.video;
-    const playAudio = () => { if (active) audio.play().catch(() => {}); };
-    v.addEventListener("play", playAudio);
-    v.addEventListener("playing", playAudio);
+    v.addEventListener("play", resync);
+    v.addEventListener("playing", resync);
     v.addEventListener("pause", () => audio.pause());
     v.addEventListener("waiting", () => audio.pause());
+    v.addEventListener("ended", () => audio.pause());
     v.addEventListener("seeking", () => { if (active) audio.currentTime = v.currentTime; });
+    v.addEventListener("seeked", resync);
     v.addEventListener("ratechange", () => { audio.playbackRate = v.playbackRate; });
     v.addEventListener("volumechange", () => { audio.volume = v.volume; audio.muted = v.muted; });
-    setInterval(() => {
-        if (active && !v.paused && Math.abs(audio.currentTime - v.currentTime) > 0.12) audio.currentTime = v.currentTime;
-    }, 400);
+    // timers barely run while the window is hidden or minimised: catch up as soon as it's back
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) resync(); });
+    setInterval(resync, 400);
+}
+
+// The video is the clock (the subtitles follow it): put the audio where the video is, and make it
+// play or stop with it. Fixing only the position isn't enough: a hidden <audio> can be paused on its
+// own (media keys, a headset button, a play() the browser refused) and would then never catch up.
+const DRIFT = 0.12;
+export function resync() {
+    if (!active) return;
+    const v = el.video;
+    const playing = !v.paused && !v.ended && v.readyState >= 3;
+    if (Math.abs(audio.currentTime - v.currentTime) > DRIFT) audio.currentTime = v.currentTime;
+    if (audio.playbackRate !== v.playbackRate) audio.playbackRate = v.playbackRate;
+    if (playing && audio.paused) audio.play().catch(() => {});
+    else if (!playing && !audio.paused) audio.pause();
 }

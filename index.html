@@ -64,6 +64,10 @@
                 <li><kbd>N</kbd> next episode (open several files at once, or drag them in)</li>
                 <li><kbd>R</kbd> shadowing: hear the line, say it after, compare the melody</li>
                 <li><kbd>[</kbd> <kbd>]</kbd> sub delay</li>
+                <li><kbd>Shift</kbd> + <kbd>[</kbd> <kbd>]</kbd> sub delay, 1 s at a time</li>
+                <li><kbd>Z</kbd> sync: the next line starts now (subs too late)</li>
+                <li><kbd>X</kbd> sync: the line on screen starts now (subs too early)</li>
+                <li><kbd>Shift</kbd> + click a line in the transcript: that line starts now</li>
                 <li><kbd>1</kbd>–<kbd>4</kbd> new / learning / known / ignore the word under the mouse</li>
             </ul>
             </details>
@@ -256,10 +260,11 @@
                                         <label><input id="blur-subs" type="checkbox"> blur</label>
                                         <span class="offset">delay
                                             <button id="offset-minus" title="subs earlier ([)">−</button>
-                                            <output id="offset-value">0.0s</output>
+                                            <output id="offset-value" title="click to set it back to 0">0.0s</output>
                                             <button id="offset-plus" title="subs later (])">+</button>
                                         </span>
                                         <button id="sync-here" title="make the next subtitle line start right now">sync to now</button>
+                                        <button id="sync-shown" title="subs too early: make the line on screen start right now (X)">this line is now</button>
                                         <label class="size">size <input id="sub-size" type="range" min="16" max="48" value="28"></label>
                                         <label class="ja-only">ふりがな
                                             <select id="furigana-mode">

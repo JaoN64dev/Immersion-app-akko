@@ -47,15 +47,20 @@ async function recordLine(cue) {
     await el.video.play();
     const stream = capture.call(from);
     if (!stream.getAudioTracks().length) await Promise.race([new Promise((r) => stream.addEventListener("addtrack", r, { once: true })), sleep(1000)]);
-    const tracks = stream.getAudioTracks();
-    if (!tracks.length) { el.video.pause(); throw new Error(t("the video has no sound to record")); }
-    const { rec, done } = recorderFor(new MediaStream(tracks));
-    rec.start();
-    const deadline = performance.now() + (end - start + 3) * 1000;
-    while (el.video.currentTime < end && !el.video.paused && !el.video.ended && performance.now() < deadline) await sleep(30);
-    el.video.pause();
-    rec.stop();
-    return done;
+    // stop the captured tracks afterwards: left running, each one keeps tapping the video's sound
+    try {
+        const tracks = stream.getAudioTracks();
+        if (!tracks.length) { el.video.pause(); throw new Error(t("the video has no sound to record")); }
+        const { rec, done } = recorderFor(new MediaStream(tracks));
+        rec.start();
+        const deadline = performance.now() + (end - start + 3) * 1000;
+        while (el.video.currentTime < end && !el.video.paused && !el.video.ended && performance.now() < deadline) await sleep(30);
+        el.video.pause();
+        rec.stop();
+        return await done;
+    } finally {
+        stream.getTracks().forEach((tr) => tr.stop());
+    }
 }
 
 // You, for as long as the line plus a second
