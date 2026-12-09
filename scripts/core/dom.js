@@ -15,7 +15,7 @@ export const el = {
     prevLine: $("#prev-line"), replayLine: $("#replay-line"), nextLine: $("#next-line"),
     autoPause: $("#auto-pause"), hoverPause: $("#hover-pause"), blurSubs: $("#blur-subs"), hideSubs: $("#hide-subs"),
     offsetMinus: $("#offset-minus"), offsetPlus: $("#offset-plus"), offsetValue: $("#offset-value"),
-    syncHere: $("#sync-here"), subSize: $("#sub-size"),
+    syncHere: $("#sync-here"), syncShown: $("#sync-shown"), subSize: $("#sub-size"),
     furigana: $("#furigana-mode"), colorWords: $("#color-words"),
     transcript: $("#transcript"), follow: $("#follow"),
     wordStats: $("#word-stats"), compBadge: $("#comp-badge"),
