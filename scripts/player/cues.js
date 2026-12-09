@@ -85,11 +85,21 @@ export function setOffset(v) {
 
 export const nudgeOffset = (by) => setOffset(state.offset + by);
 
-// Shift everything so the next line (the one you just heard) starts now
-function syncToNow() {
-    const t = el.video.currentTime;
-    const c = state.cues[cueIndexAt(t) + 1] || state.cues[state.cues.length - 1];
-    if (c) setOffset(t - c.start);
+// Shift everything so line idx starts right now (either way: earlier or later)
+export function syncLineToNow(idx) {
+    const c = state.cues[idx];
+    if (c) setOffset(el.video.currentTime - c.start);
+}
+
+// Subs too late: the line you just heard hasn't shown up yet, so the next one starts now
+export function syncNextToNow() {
+    const i = cueIndexAt(el.video.currentTime) + 1;
+    syncLineToNow(Math.min(i, state.cues.length - 1));
+}
+
+// Subs too early: the line on screen (or the last one shown) is the one you're hearing start now
+export function syncShownToNow() {
+    syncLineToNow(Math.max(0, cueIndexAt(el.video.currentTime)));
 }
 
 // ---------- line navigation ----------
@@ -140,14 +150,21 @@ export function init() {
     el.prevLine.addEventListener("click", prevLine);
     el.replayLine.addEventListener("click", replayLine);
     el.nextLine.addEventListener("click", nextLine);
-    el.offsetMinus.addEventListener("click", () => nudgeOffset(-0.1));
-    el.offsetPlus.addEventListener("click", () => nudgeOffset(0.1));
-    el.syncHere.addEventListener("click", syncToNow);
+    // Shift-click: a whole second at a time
+    el.offsetMinus.addEventListener("click", (e) => nudgeOffset(e.shiftKey ? -1 : -0.1));
+    el.offsetPlus.addEventListener("click", (e) => nudgeOffset(e.shiftKey ? 1 : 0.1));
+    el.offsetValue.addEventListener("click", () => setOffset(0));
+    el.syncHere.addEventListener("click", syncNextToNow);
+    el.syncShown.addEventListener("click", syncShownToNow);
 
-    // click a transcript line (not a word) to jump there
+    // click a transcript line (not a word) to jump there; Shift-click: that line starts now
+    // (and doesn't select text from the last click to here)
+    el.transcript.addEventListener("mousedown", (e) => { if (e.shiftKey) e.preventDefault(); });
     el.transcript.addEventListener("click", (e) => {
-        if (e.target.closest(".w")) return;
+        if (e.target.closest(".w") && !e.shiftKey) return;
         const li = e.target.closest("li");
-        if (li) seekToCue([...el.transcript.children].indexOf(li));
+        if (!li) return;
+        const idx = [...el.transcript.children].indexOf(li);
+        if (e.shiftKey) { e.preventDefault(); syncLineToNow(idx); } else seekToCue(idx);
     });
 }

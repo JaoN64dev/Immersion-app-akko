@@ -30,8 +30,8 @@ Everything a version needs, from the code to the release. How akko works inside 
 ## The release
 
 ```
-git tag 3.0.1
-git push origin 3.0.0
+git tag 3.0.2
+git push origin 3.0.2
 ```
 
 That starts the **build** workflow: the tests on the three systems, then `npm run dist` on each
