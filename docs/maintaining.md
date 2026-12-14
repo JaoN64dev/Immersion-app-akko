@@ -5,8 +5,8 @@ Everything a version needs, from the code to the release. How akko works inside 
 
 ## Before a version
 
-1. **The tests, on every system**: `.github/workflows/build.yml` runs `npm test` on Windows, macOS
-   and Linux for every push (Node 22.13 or newer: `engines` in `package.json` — the server uses
+1. **The tests, on every system**: `.github/workflows/build.yml` runs `npm test` on Windows and
+   Linux for every push (Node 22.13 or newer: `engines` in `package.json` — the server uses
    `node:sqlite`). Locally:
    ```
    npm ci
@@ -34,9 +34,8 @@ git tag 3.0.3
 git push origin 3.0.3
 ```
 
-That starts the **build** workflow: the tests on the three systems, then `npm run dist` on each
-(Windows `nsis` + `portable`, macOS `.dmg` and `.zip`, Linux `.AppImage`, plus the extension's
-`.zip`), and everything lands in a **draft release**. Paste the notes (they're in `docs/` for the
+That starts the **build** workflow: the tests on Windows and Linux, then `npm run dist` on each
+(Windows `nsis` + `portable`, Linux `.AppImage`, plus the extension's `.zip`; macOS isn't built), and everything lands in a **draft release**. Paste the notes (they're in `docs/` for the
 big ones, e.g. `release-3.0.md`), check the files, publish.
 
 What an update needs in the release, besides the installers: `latest.yml` (Windows) and its

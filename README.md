@@ -108,9 +108,9 @@ From the project folder, after `npm install`:
 | `npm run dist` | builds the installers into `dist/`: `akko-setup-<version>.exe` and `akko-portable-<version>.exe` on Windows (a `.dmg` on macOS, an `.AppImage` on Linux; build each on its own system), and the extension's `akko-companion-<version>.zip` |
 | `npm run pack-extension` | only the extension's zip |
 
-**Releases are built by GitHub** (`.github/workflows/build.yml`): push a version tag (`git tag 1.9` then `git push origin 1.9`) and GitHub runs the tests, builds akko on Windows, macOS and Linux, and makes a **draft release** with every file. Add the notes on GitHub and publish it. (Actions → build → Run workflow builds all three without a release; the files are kept with the run.)
+**Releases are built by GitHub** (`.github/workflows/build.yml`): push a version tag (`git tag 1.9` then `git push origin 1.9`) and GitHub runs the tests, builds akko on Windows and Linux, and makes a **draft release** with every file. Add the notes on GitHub and publish it. (Actions → build → Run workflow builds both without a release; the files are kept with the run.)
 
-To make a release by hand instead, upload `akko-setup-<version>.exe`, its `.blockmap`, `latest.yml` (the installed Windows app's updates need these three), `akko-portable-<version>.exe`, the Mac's `.dmg` and `.zip` and `latest-mac.yml`, the Linux `.AppImage` and `latest-linux.yml` (an AppImage updates itself), and `akko-companion-<version>.zip`. Not `builder-debug.yml`: it's a build log with your folders in it.
+To make a release by hand instead, upload `akko-setup-<version>.exe`, its `.blockmap`, `latest.yml` (the installed Windows app's updates need these three), `akko-portable-<version>.exe`, the Linux `.AppImage` and `latest-linux.yml` (an AppImage updates itself), and `akko-companion-<version>.zip`. Not `builder-debug.yml`: it's a build log with your folders in it.
 
 The desktop app runs the same server inside the app, on port 3417, so it can run next to `npm start` (port 3000). Its server files (dictionaries, caches, OCR results, OpenSubtitles login) are in your user profile (`%APPDATA%\akko\data` on Windows), reachable from **akko → Open the data folder**. Lessons and the course are built into the app; to edit them, use the web server version.
 
