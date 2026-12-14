@@ -16,8 +16,8 @@ function scriptsIn(dir) {
   });
 }
 
-test('every browser, server and desktop-app script parses', () => {
-  const files = ['scripts', 'server', 'electron', 'tools'].flatMap((d) => scriptsIn(path.join(ROOT, d))).concat(path.join(ROOT, 'server.js'));
+test('every browser, server, desktop-app and extension script parses', () => {
+  const files = ['scripts', 'server', 'electron', 'tools', 'extension'].flatMap((d) => scriptsIn(path.join(ROOT, d))).concat(path.join(ROOT, 'server.js'));
   assert.ok(files.length > 50);
   for (const file of files) {
     try {

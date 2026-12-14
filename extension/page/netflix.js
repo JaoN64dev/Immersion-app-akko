@@ -7,7 +7,8 @@
 //     the list for the title being watched may arrive before content/netflix.js is listening
 //   - jumping to a line: setting the video's time directly breaks Netflix's player, so it goes
 //     through Netflix's own player controls
-// Messages: to content/netflix.js   {source: "akko-companion", type: "nf-tracks", movieId, tracks: [{lang, label, url, format}]}
+// Messages: to content/netflix.js   {source: "akko-companion", type: "nf-tracks", movieId, duration, tracks: [{lang, label, url, format}]}
+//                                   (duration: the title's length in seconds, 0 when the manifest doesn't say)
 //           from content/netflix.js {source: "akko-companion-ask", type: "nf-tracks", movieId}  (answered with the above)
 //           from content/netflix.js {source: "akko-companion-ask", type: "nf-seek", time}
 //           to content/netflix.js   {source: "akko-companion", type: "nf-file", url, text}  (a subtitle file the player downloaded)
@@ -16,7 +17,7 @@
     const TAG = "akko-companion";
     const WEBVTT = "webvtt-lssdh-ios8";
     const TEXT_PROFILES = [WEBVTT, "dfxp-ls-sdh", "simplesdh"];     // in order of preference; the rest are TTML (XML)
-    const byMovie = new Map();       // movieId -> tracks
+    const byMovie = new Map();       // movieId -> {tracks, duration}
 
     // objects in a value, two levels down (Netflix's request shape changes between versions)
     const near = (value) => {
@@ -77,9 +78,13 @@
                         ...dl,
                     };
                 }).filter(Boolean);
-                byMovie.set(movieId, tracks);
+                // the manifest's length (ms): tells this title from the next episode's, which Netflix
+                // also fetches while you watch
+                const ms = Number(o.duration || o.runtime || 0);
+                const duration = ms > 0 ? ms / 1000 : 0;
+                byMovie.set(movieId, { tracks, duration });
                 console.info(`[akko companion] Netflix listed ${tracks.length} subtitle tracks for ${movieId}: ${tracks.map((t) => t.lang).join(", ")}`);
-                window.postMessage({ source: TAG, type: "nf-tracks", movieId, tracks }, "*");
+                window.postMessage({ source: TAG, type: "nf-tracks", movieId, duration, tracks }, "*");
             }
         } catch { /* not ours to break */ }
     }
@@ -141,7 +146,7 @@
         if (e.source !== window || !e.data || e.data.source !== `${TAG}-ask`) return;
         if (e.data.type === "nf-tracks") {
             const movieId = String(e.data.movieId || "");
-            if (byMovie.has(movieId)) window.postMessage({ source: TAG, type: "nf-tracks", movieId, tracks: byMovie.get(movieId) }, "*");
+            if (byMovie.has(movieId)) window.postMessage({ source: TAG, type: "nf-tracks", movieId, ...byMovie.get(movieId) }, "*");
         }
         if (e.data.type === "nf-seek") {
             try {

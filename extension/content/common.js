@@ -869,6 +869,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 ${check("iplus1", prefs.iPlusOne, "★ lines with exactly one new word (the best to mine)")}
                 <label>timing <small>(when the subtitles are early or late)</small></label>
                 <div class="row"><button class="earlier" title="show the subtitles earlier">− 0.25 s</button><span class="delay" style="align-self:center;min-width:5em;text-align:center">${delay > 0 ? "+" : ""}${delay.toFixed(2)} s</span><button class="later" title="show the subtitles later">+ 0.25 s</button></div>
+                <div class="row"><button class="synclate" title="subtitles late: the next line starts now (Z)">next line is now</button><button class="syncearly" title="subtitles early: the line on screen starts now (X)">this line is now</button></div>
                 <h3>Watching</h3>
                 ${check("hover", prefs.hoverPause, "pause when the mouse is on the subtitles")}
                 ${check("autopause", prefs.autoPause, "pause at the end of every line <small>(A)</small>")}
@@ -918,6 +919,8 @@ rt {font-size: .5em; color: #f0f0f0;}
             $p(".transcript").onclick = () => { ui.panel.hidden = true; showTranscript(true); };
             $p(".earlier").onclick = () => moveSubs(-0.25);
             $p(".later").onclick = () => moveSubs(0.25);
+            $p(".synclate").onclick = () => syncNow(1);
+            $p(".syncearly").onclick = () => syncNow(0);
             $p(".iplus1").onchange = (e) => savePrefs({ iPlusOne: e.target.checked });
             $p(".keepmedia").onchange = (e) => savePrefs({ keepMedia: e.target.checked });
             $p(".off").onclick = () => savePrefs({ on: { ...prefs.on, [site.name]: false } }).then(() => api0.destroy());
@@ -946,8 +949,21 @@ rt {font-size: .5em; color: #f0f0f0;}
             if (slow) { v.playbackRate = 0.7; slowUntil = target.end; } else if (slowUntil >= 0) { v.playbackRate = 1; slowUntil = -1; }
             v.play().catch(() => {});
         }
-        function moveSubs(by) {
-            delay = Math.round((delay + by) * 100) / 100;
+        function moveSubs(by) { setDelay(delay + by); }
+        // a line starts right now: step 0, the one on screen (or the last one shown), for subtitles
+        // that come too early; step 1, the next one, for subtitles that come too late
+        function syncNow(step) {
+            const v = site.video();
+            if (!v || !cues.length) return;
+            const t = timeNow(v);
+            let i = cues.findIndex((c) => c.start > t);
+            i = (i < 0 ? cues.length : i) - 1 + step;
+            const c = cues[Math.max(0, Math.min(cues.length - 1, i))];
+            setDelay(v.currentTime - c.start);
+        }
+        function setDelay(seconds) {
+            delay = Math.round(seconds * 100) / 100;
+            autoPausedAt = -1;
             render(true);
             toast(`subtitles ${delay === 0 ? "on time" : `${Math.abs(delay).toFixed(2)} s ${delay > 0 ? "later" : "earlier"}`}`);
             const d = ui.panel.querySelector(".delay");
@@ -965,6 +981,8 @@ rt {font-size: .5em; color: #f0f0f0;}
             else if (e.key === "Escape" && !ui.side.hidden) showTranscript(false);
             else if (e.key === "[") go(-1);
             else if (e.key === "]") go(1);
+            else if (e.key === "z" || e.key === "Z") syncNow(1);
+            else if (e.key === "x" || e.key === "X") syncNow(0);
             else if (e.key === "p") go(0);
             else if (e.key === "P") go(0, true);                        // Shift+P: slowly
             else if (e.key === "T") showTranscript(ui.side.hidden);     // Shift+T (t alone is YouTube's)
