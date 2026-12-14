@@ -102,8 +102,8 @@ translatePage().catch(() => {}).then(newestRelease).then((r) => {
     const portable = r.assets.find((a) => /portable.*\.exe$/i.test(a.name));
     point("dl-setup", setup, t("@installer", { v: version }));
     point("dl-portable", portable, t("@portable", { v: version }));
-    // macOS and Linux (built by .github/workflows/build.yml): shown when this release has them
-    const other = [["dl-mac-arm64", /mac-arm64\.dmg$/i], ["dl-mac-x64", /mac-x64\.dmg$/i], ["dl-linux", /\.AppImage$/i]];
+    // Linux (built by .github/workflows/build.yml): shown when this release has it
+    const other = [["dl-linux", /\.AppImage$/i]];
     for (const [id, re] of other) {
         const asset = r.assets.find((a) => re.test(a.name));
         if (!asset) continue;
