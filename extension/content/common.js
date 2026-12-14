@@ -961,8 +961,8 @@ rt {font-size: .5em; color: #f0f0f0;}
             const c = cues[Math.max(0, Math.min(cues.length - 1, i))];
             setDelay(v.currentTime - c.start);
         }
-        function setDelay(d) {
-            delay = Math.round(d * 100) / 100;
+        function setDelay(seconds) {
+            delay = Math.round(seconds * 100) / 100;
             autoPausedAt = -1;
             render(true);
             toast(`subtitles ${delay === 0 ? "on time" : `${Math.abs(delay).toFixed(2)} s ${delay > 0 ? "later" : "earlier"}`}`);
