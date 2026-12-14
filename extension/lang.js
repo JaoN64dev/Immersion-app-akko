@@ -122,6 +122,10 @@
         ["(when the subtitles are early or late)", "（字幕が早い・遅いとき）", "(quando as legendas estão adiantadas ou atrasadas)", "(cuando los subtítulos van adelantados o atrasados)"],
         ["show the subtitles earlier", "字幕を早く表示", "mostrar as legendas antes", "mostrar los subtítulos antes"],
         ["show the subtitles later", "字幕を遅く表示", "mostrar as legendas depois", "mostrar los subtítulos después"],
+        ["next line is now", "次の行が今", "a próxima fala é agora", "la siguiente línea es ahora"],
+        ["subtitles late: the next line starts now (Z)", "字幕が遅い：次の行を今から始める (Z)", "legendas atrasadas: a próxima fala começa agora (Z)", "subtítulos atrasados: la siguiente línea empieza ahora (Z)"],
+        ["this line is now", "この行が今", "esta fala é agora", "esta línea es ahora"],
+        ["subtitles early: the line on screen starts now (X)", "字幕が早い：画面の行を今から始める (X)", "legendas adiantadas: a fala na tela começa agora (X)", "subtítulos adelantados: la línea en pantalla empieza ahora (X)"],
         ["Watching", "視聴", "Assistindo", "Viendo"],
         ["pause when the mouse is on the subtitles", "字幕にマウスを乗せたら一時停止", "pausar quando o mouse está nas legendas", "pausar cuando el ratón está sobre los subtítulos"],
         ["pause at the end of every line", "各行の終わりで一時停止", "pausar no fim de cada fala", "pausar al final de cada línea"],
@@ -221,9 +225,9 @@
     // html rows: [key, English is in the page, 日本語, Português, Español]
     const HTML = {
         "popup-keys": [
-            "学んでいる言語の字幕がある動画を開いて、単語をクリック。キー: <kbd>1</kbd>–<kbd>4</kbd> 単語の状態、<kbd>[</kbd> <kbd>]</kbd> 前後の行、<kbd>P</kbd> もう一度（<kbd>Shift</kbd>+<kbd>P</kbd> ゆっくり）、<kbd>Shift</kbd>+<kbd>T</kbd> すべてのセリフ、<kbd>A</kbd> 各行で一時停止、<kbd>R</kbd> 翻訳、<kbd>L</kbd> リスニング練習。",
-            "Abra um vídeo com legendas no idioma que você aprende: clique em qualquer palavra. Teclas: <kbd>1</kbd>–<kbd>4</kbd> status da palavra, <kbd>[</kbd> <kbd>]</kbd> falas, <kbd>P</kbd> repetir (<kbd>Shift</kbd>+<kbd>P</kbd> devagar), <kbd>Shift</kbd>+<kbd>T</kbd> todas as falas, <kbd>A</kbd> pausar depois de cada fala, <kbd>R</kbd> tradução, <kbd>L</kbd> prática de escuta.",
-            "Abre un vídeo con subtítulos en el idioma que aprendes: haz clic en cualquier palabra. Teclas: <kbd>1</kbd>–<kbd>4</kbd> estado de la palabra, <kbd>[</kbd> <kbd>]</kbd> líneas, <kbd>P</kbd> repetir (<kbd>Shift</kbd>+<kbd>P</kbd> despacio), <kbd>Shift</kbd>+<kbd>T</kbd> todas las líneas, <kbd>A</kbd> pausar tras cada línea, <kbd>R</kbd> traducción, <kbd>L</kbd> práctica de escucha."],
+            "学んでいる言語の字幕がある動画を開いて、単語をクリック。キー: <kbd>1</kbd>–<kbd>4</kbd> 単語の状態、<kbd>[</kbd> <kbd>]</kbd> 前後の行、<kbd>P</kbd> もう一度（<kbd>Shift</kbd>+<kbd>P</kbd> ゆっくり）、<kbd>Shift</kbd>+<kbd>T</kbd> すべてのセリフ、<kbd>A</kbd> 各行で一時停止、<kbd>R</kbd> 翻訳、<kbd>L</kbd> リスニング練習、<kbd>Z</kbd> <kbd>X</kbd> 字幕のタイミング合わせ（遅い・早い）。",
+            "Abra um vídeo com legendas no idioma que você aprende: clique em qualquer palavra. Teclas: <kbd>1</kbd>–<kbd>4</kbd> status da palavra, <kbd>[</kbd> <kbd>]</kbd> falas, <kbd>P</kbd> repetir (<kbd>Shift</kbd>+<kbd>P</kbd> devagar), <kbd>Shift</kbd>+<kbd>T</kbd> todas as falas, <kbd>A</kbd> pausar depois de cada fala, <kbd>R</kbd> tradução, <kbd>L</kbd> prática de escuta, <kbd>Z</kbd> <kbd>X</kbd> sincronizar as legendas (atrasadas / adiantadas).",
+            "Abre un vídeo con subtítulos en el idioma que aprendes: haz clic en cualquier palabra. Teclas: <kbd>1</kbd>–<kbd>4</kbd> estado de la palabra, <kbd>[</kbd> <kbd>]</kbd> líneas, <kbd>P</kbd> repetir (<kbd>Shift</kbd>+<kbd>P</kbd> despacio), <kbd>Shift</kbd>+<kbd>T</kbd> todas las líneas, <kbd>A</kbd> pausar tras cada línea, <kbd>R</kbd> traducción, <kbd>L</kbd> práctica de escucha, <kbd>Z</kbd> <kbd>X</kbd> sincronizar los subtítulos (atrasados / adelantados)."],
         "options-words": [
             "単語リスト、Anki の設定、言語は、akko（デスクトップアプリまたは <code>npm start</code>）が動いている間、自動で akko から届きます。設定した単語、マイニングしたカード、観た時間は akko に戻り、記録と復習に表示され、今日の記録と連続日数に数えられます。akko が閉じている間は、ここで待って、akko が戻ったら送られます。",
             "Sua lista de palavras, as configurações do Anki e o idioma vêm do akko sozinhos enquanto o akko está rodando (o app de desktop ou <code>npm start</code>). As palavras que você marca, os cartões que minera e o tempo que assiste voltam para o akko: aparecem nas Estatísticas e no 復習, e contam para hoje e para a sua sequência. Se o akko estiver fechado, eles esperam aqui até ele voltar.",

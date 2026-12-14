@@ -10,7 +10,8 @@
 
     let ov = null;
     const byMovie = new Map();         // movieId -> the subtitle tracks Netflix listed for it
-    let latest = { at: 0, tracks: [] }; // the last list, for when Netflix's id differs from the address
+    let listed = [];                   // every list, newest last: {at, id, duration, tracks}, for when
+                                       // Netflix's id differs from the address
     let watchSince = 0;                // when the current /watch page was opened
     let tracks = [];                   // the title being watched
     let state = { movieId: null, main: null, translation: "", lang: "ja" };
@@ -111,7 +112,8 @@
         if (!A.prefs().on.netflix || !v) { if (ov) cleanup(); return; }
         if (ov && state.movieId === id) return;
         if (starting) return;
-        tracks = byMovie.get(id) || (latest.at >= watchSince - 5000 ? latest.tracks : []);
+        if (!byMovie.has(id) && !(v.duration > 0)) return;        // its length tells the lists apart: wait for it
+        tracks = byMovie.get(id) || guessTracks(v.duration);
         if (!pick(tracks) && pick(caughtFor(id))) tracks = caughtFor(id);
         if (!tracks.length) {
             window.postMessage({ source: "akko-companion-ask", type: "nf-tracks", movieId: id }, "*");
@@ -125,6 +127,19 @@
         starting = true;
         try { await begin(id, v, ja); } finally { starting = false; }
     }
+    // Netflix's id isn't the one in the address: the list of this title is the one as long as the
+    // video. Netflix also fetches the next episode's while you watch; taking the newest list, as
+    // before, could put another episode's subtitles on this one (off by more and more, and a reload
+    // only helped when the lists happened to arrive the other way round).
+    function guessTracks(duration) {
+        const recent = listed.filter((l) => l.at >= watchSince - 5000);
+        if (!recent.length) return [];
+        const known = recent.filter((l) => l.duration > 0);
+        if (!known.length || !(duration > 0)) return recent[recent.length - 1].tracks;
+        const gap = (l) => Math.abs(l.duration - duration);
+        return known.reduce((best, l) => (gap(l) <= gap(best) ? l : best)).tracks;
+    }
+
     async function begin(id, v, ja) {
         const lang = state.lang;
         cleanup();
@@ -156,6 +171,12 @@
         const declared = xml ? (text.match(/xml:lang="([^"]+)"/) || [])[1] : "";
         const lang = A.langOfText(cues.map((c) => c.text)) || declared || "other";
         const t = { lang, label: `${A.LANG_NAMES[lang] || lang} (from Netflix's player)`, url: `caught:${lang}`, cues };
+        // a file in a language already showing is the next episode's, fetched ahead of time (or
+        // the same file again): it doesn't replace the lines of the episode playing. Nor does one
+        // that runs well past the end of this video.
+        if (ov && state.movieId === id && state.main && state.main.url === t.url) return;
+        const v = video();
+        if (v && v.duration > 0 && cues[cues.length - 1].start > v.duration + 30) return;
         const list = caughtFor(id).filter((x) => x.url !== t.url);
         caughtByMovie.set(id, [...list, t]);
         hint(`caught ${lang} subtitles (${cues.length} lines)`);
@@ -170,8 +191,9 @@
         if (e.source === window && e.data && e.data.source === "akko-companion" && e.data.type === "nf-file") onFile(e.data.text);
         if (e.source !== window || !e.data || e.data.source !== "akko-companion" || e.data.type !== "nf-tracks") return;
         const list = e.data.tracks || [];
-        byMovie.set(String(e.data.movieId || ""), list);
-        latest = { at: Date.now(), tracks: list };
+        const id = String(e.data.movieId || "");
+        byMovie.set(id, list);
+        listed = [...listed.filter((l) => l.id !== id), { at: Date.now(), id, duration: Number(e.data.duration) || 0, tracks: list }].slice(-20);
         start();
     });
 
