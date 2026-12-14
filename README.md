@@ -42,7 +42,7 @@ You can use akko either way; it's the same app.
 
 - **Desktop app** (easiest): download it from the [Releases page](https://github.com/JaoN64dev/Immersion-app-akko/releases) and open it. Nothing else to install: the dictionaries come inside.
   - **Windows**: the installer (`akko-setup-<version>.exe`) or the version without install (`akko-portable-<version>.exe`).
-  - **macOS**: `akko-<version>-mac-arm64.dmg` (Apple Silicon: M1 and newer) or `akko-<version>-mac-x64.dmg` (Intel). Drag akko into Applications. It isn't code-signed, so the first time macOS says it can't open it: right-click akko → **Open** → **Open**. (If it says the app is "damaged", run `xattr -cr /Applications/akko.app` in Terminal once.)
+  - **macOS**: there's no download; run it from the code instead (below).
   - **Linux**: `akko-<version>-linux-x86_64.AppImage`: make it executable (`chmod +x`, or Properties → Allow executing) and run it.
   - **App window or your browser?** Each time akko starts, it asks how to open: in its own **app window**, or in **your browser** (akko then runs as an icon in the system tray, next to the clock; right-click it to open akko or quit). Tick **Remember my choice** to stop the question, and change it later in **akko → When akko starts**. Starting the app with `--browser` or `--window` skips the question.
   - The installers aren't code-signed, so Windows SmartScreen shows "Windows protected your PC" the first time: click **More info → Run anyway**.
@@ -198,7 +198,6 @@ It's stored on Cloudflare for akko and used only to keep your computers in step:
 | Problem | Fix |
 | --- | --- |
 | "Windows protected your PC" when opening the desktop app | The app isn't code-signed. Click **More info → Run anyway**. |
-| macOS: "akko can't be opened" / "is damaged" | Right-click akko → **Open**. If it says damaged: `xattr -cr /Applications/akko.app` in Terminal, then open it again. |
 | Desktop app: "Port 3417 is already used by another program" | Another program uses that port. Close it, or restart the computer. |
 | `'node' is not recognized` | Install Node.js, then open a new terminal. |
 | `Port 3000 is already in use` | akko (or another program) is already running on port 3000. Close the other terminal, or use another port with `AKKO_PORT` (see Setup). |
