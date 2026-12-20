@@ -190,7 +190,7 @@ prefer placing it by hand; nothing is uploaded either way.
 ## Commands
 
 ```
-git fetch origin --prune && git checkout main1 && git pull --ff-only origin main1 && npm ci
+git fetch origin --prune && git checkout main && git pull --ff-only origin main && npm ci
 npm test                     # 173 tests, 171 pass, 0 fail, 2 skipped
 npm run check-lessons
 npm run i18n-audit           # coverage of every table + the English left on the pages

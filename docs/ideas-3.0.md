@@ -1,8 +1,8 @@
 # akko 3.0: the plan
 
 Everything here ships in **one version**, `3.0.0`, built on a long-lived branch in phases. No phase
-touches `main1` until the version is whole; each phase leaves akko working, so a `2.0.x` can be cut
-from `main1` at any time.
+touches `main` until the version is whole; each phase leaves akko working, so a `2.0.x` can be cut
+from `main` at any time.
 
 **The rule for this version: it has to run for free.** Work that costs CPU (speech recognition,
 alignment, a language model, OCR, PDF) runs inside the app, on the user's machine. What's hosted is

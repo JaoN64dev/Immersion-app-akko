@@ -1,11 +1,11 @@
 # Publishes the website/ folder on GitHub Pages: https://jaon64dev.github.io/Immersion-app-akko/
-# Runs when something in website/ changes on main1 (or by hand: Actions → website → Run workflow).
+# Runs when something in website/ changes on main (or by hand: Actions → website → Run workflow).
 # Once: Settings → Pages → Source: "GitHub Actions".
 name: website
 
 on:
   push:
-    branches: [main1]
+    branches: [main]
     paths: ['website/**', '.github/workflows/website.yml']
   workflow_dispatch:
 
