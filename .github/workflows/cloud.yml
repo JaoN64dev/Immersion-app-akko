@@ -5,7 +5,7 @@ name: cloud
 
 on:
   push:
-    branches: [main, main1]
+    branches: [main]
     paths: ["cloud/**", ".github/workflows/cloud.yml"]
   workflow_dispatch:
 

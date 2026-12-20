@@ -62,7 +62,7 @@ The update check itself (is there a newer version?) is akko's own: `UPDATE_URL` 
 
 ## The website
 
-`website/` is published by the **website** workflow on GitHub Pages when it changes on `main1`
+`website/` is published by the **website** workflow on GitHub Pages when it changes on `main`
 (once: Settings → Pages → Source: *GitHub Actions*). The page is written in English and translated
 in `website/i18n/{pt,es,ja}.json`: **the keys are the English sentences**, so a new sentence needs
 an entry in all three files or it stays English. `website/main.js` picks the visitor's language.
