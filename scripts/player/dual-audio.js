@@ -1,5 +1,7 @@
-// Dual-audio files. Browsers can't switch audio tracks, so ffmpeg.wasm copies the chosen
-// track out of the file. It plays in a hidden <audio> kept in sync with the video,
+// Dual-audio files. Where the player can switch a video's audio track itself (video.audioTracks:
+// the desktop app turns it on, see electron/main.js) it just does, at once, even for a torrent
+// episode that is still downloading. Elsewhere browsers can't, so ffmpeg.wasm copies the chosen
+// track out of the whole file. It plays in a hidden <audio> kept in sync with the video,
 // and the video's own sound is turned down to zero.
 // The same look at the file also finds the subtitle tracks inside it: player/file-subs.js
 // lists them, and extractSubtitle() copies one out.
@@ -34,6 +36,7 @@ let tracks = [];
 let job = 0;               // bumps on every new file so stale work is ignored
 let active = false;        // true while the extracted track is playing
 let gain = null;
+let nativeFirst = null;    // the track the video played on its own, before switching it natively
 const extracted = new Map();   // track number -> blob url
 
 export const isActive = () => active;
@@ -191,6 +194,21 @@ export async function load(f, preferred) {
         console.warn("audio probe failed", err);
         return;
     }
+    offer(preferred);
+}
+
+// The video plays from a link that is still coming in (a torrent episode): its tracks were read from
+// the start of it. Switching works only where the player does it itself; returns false where it can't.
+export async function loadStream(audioTracks, preferred) {
+    const myJob = job;
+    if (!(await nativeTracks(audioTracks.length)) || myJob !== job) return false;
+    tracks = audioTracks;
+    offer(preferred);
+    return true;
+}
+
+// Fill the track menu and pick the right track
+function offer(preferred) {
     if (tracks.length < 2) return;
 
     ui.select.innerHTML = `<option value="orig">file's own audio (as the browser plays it)</option>`
@@ -214,10 +232,21 @@ export async function load(f, preferred) {
 }
 
 async function choose(n) {
-    if (n === "orig") { useOriginal(); say(""); return; }
-    const t = tracks[n];
     const myJob = job;
+    if (n === "orig") {
+        useOriginal();
+        say("");
+        if (nativeFirst !== null) await switchNatively(nativeFirst);
+        return;
+    }
+    const t = tracks[n];
     try {
+        if (await switchNatively(n)) {
+            if (myJob === job && ui.select.value === String(n)) say(`✓ playing ${label(t)}`);
+            return;
+        }
+        if (myJob !== job || ui.select.value !== String(n)) return;
+        if (!file) { say("this track can be picked once the episode has finished downloading"); return; }
         if (!extracted.has(n)) {
             if (busy) { say("still working on the other track…"); return; }
             const [ext, mime] = COPY[t.codec] || ["m4a", "audio/mp4"];
@@ -239,6 +268,35 @@ async function choose(n) {
     } catch (err) {
         if (myJob === job) say("couldn't switch audio: " + err.message);
     }
+}
+
+// ---------- switching the video's own track ----------
+
+// The video's audio tracks as the player sees them, once it has read the file's header; null where
+// the player can't switch tracks (a browser without video.audioTracks) or sees another number of them
+// than ffmpeg did (then track n wouldn't be the same track).
+async function nativeTracks(count = tracks.length) {
+    const v = el.video;
+    if (!v.audioTracks) return null;
+    if (v.readyState < 1) {
+        const myJob = job;
+        await new Promise((done) => {
+            const end = () => { ["loadedmetadata", "error", "emptied"].forEach((e) => v.removeEventListener(e, end)); done(); };
+            ["loadedmetadata", "error", "emptied"].forEach((e) => v.addEventListener(e, end));
+        });
+        if (myJob !== job || v.readyState < 1) return null;
+    }
+    return v.audioTracks.length === count && count > 1 ? v.audioTracks : null;
+}
+
+// Let the video play track n itself: no copying, works from the first second
+async function switchNatively(n) {
+    const list = await nativeTracks();
+    if (!list) return false;
+    if (nativeFirst === null) nativeFirst = Math.max(0, [...list].findIndex((t) => t.enabled));
+    if (active) useOriginal();            // the copied track was playing: back to the video's sound
+    if (!list[n].enabled) list[n].enabled = true;   // one track plays at a time: this turns the others off
+    return true;
 }
 
 // ---------- playing it ----------
@@ -288,6 +346,7 @@ export function reset() {
     extracted.clear();
     tracks = [];
     file = null;
+    nativeFirst = null;
     ui.bar.hidden = true;
     say("");
 }

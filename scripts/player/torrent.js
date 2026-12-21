@@ -11,11 +11,13 @@
 // The torrent bar says how the download goes and deletes the files; leaving the torrent (another
 // video, or closing the page) stops the sharing.
 //
-// Several audio tracks (a "Dual Audio" release, English first): browsers only play the first one,
-// and the audio switcher (scripts/player/dual-audio.js) needs the whole file. So the start of the
-// episode is read to see its tracks, the bar says when the language you learn is there but not first,
-// and once the episode has finished downloading it goes to the switcher like a file from this
-// computer: the right track plays, and the subtitles inside the file can be picked too.
+// Several audio tracks (a "Dual Audio" release, English first): the start of the episode is read to
+// see its tracks. In the desktop app the player switches to the language you learn right away, while
+// the episode is still downloading (scripts/player/dual-audio.js, loadStream). In a browser that can't
+// switch tracks the audio switcher needs the whole file, so the bar says the language you learn is
+// there but not first, and once the episode has finished downloading it goes to the switcher like a
+// file from this computer: the right track plays. Either way the subtitles inside the file can be
+// picked once it's all here.
 
 import { $, el } from "../core/dom.js";
 import { postJson, getJson, store, episodeOf } from "../core/utils.js";
@@ -138,19 +140,23 @@ export const openTorrentFile = (file) => start(async () => {
 // ---------- several audio tracks ----------
 
 const PROBE_BYTES = 8 * 1024 * 1024;   // a container lists its tracks at the start
-let audioFor = null;                    // {link, probe, loading, loaded} of the episode playing
+let audioFor = null;                    // {link, probe, native, loading, loaded} of the episode playing
 const playingLink = () => el.video.currentSrc.replace(location.origin, "");
 const fileName = (link) => decodeURIComponent(link.split("/").pop());
+const savedTrack = (link) => (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).audioTrack;
 
 async function probeAudio(link) {
-    const a = audioFor = { link, probe: null, loading: false, loaded: false };
+    const a = audioFor = { link, probe: null, native: false, loading: false, loaded: false };
     if (ui.audio) ui.audio.hidden = true;
     try {
         const res = await fetch(link, { headers: { Range: `bytes=0-${PROBE_BYTES - 1}` } });
         const start = await res.blob();
         if (audioFor !== a) return;
         a.probe = await dualAudio.probeTracks(new File([start], fileName(link)));
-        if (audioFor !== a || !a.probe || !a.probe.needsSwitch || !ui.audio) return;
+        if (audioFor !== a || !a.probe) return;
+        // the player switches tracks itself: the language you learn plays now, no waiting
+        if (a.probe.audio.length > 1) a.native = await dualAudio.loadStream(a.probe.audio, savedTrack(link));
+        if (audioFor !== a || a.native || !a.probe.needsSwitch || !ui.audio) return;
         ui.audio.hidden = false;
         ui.audio.textContent = t("This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.")
             .replace("{lang}", t(learningEnglish() ? "English" : "Japanese"));
@@ -162,15 +168,15 @@ async function probeAudio(link) {
 async function loadWhole(link) {
     const a = audioFor;
     if (!a || a.link !== link || a.loaded || a.loading || !a.probe) return;
-    if (a.probe.audio.length < 2 && !a.probe.subtitles.some(dualAudio.isTextSubtitle)) return;
+    // already switched while it played: reading it all is only worth it for its subtitles
+    if ((a.probe.audio.length < 2 || a.native) && !a.probe.subtitles.some(dualAudio.isTextSubtitle)) return;
     a.loading = true;
     try {
         const whole = await (await fetch(link)).blob();
         if (audioFor !== a || playingLink() !== link) return;
         a.loaded = true;
         if (ui.audio) ui.audio.hidden = true;
-        const saved = (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).audioTrack;
-        dualAudio.load(new File([whole], fileName(link)), saved);
+        dualAudio.load(new File([whole], fileName(link)), savedTrack(link));
     } catch { /* tried again on the next poll */ } finally {
         a.loading = false;
     }
