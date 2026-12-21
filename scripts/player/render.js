@@ -54,7 +54,8 @@ export function renderTranscript() {
     el.transcript.innerHTML = state.cues.map((c) => {
         const i1 = c.tokens && unknownIn(c.tokens).size === 1;
         return `<li${i1 ? ` class="i1"` : ""}><time>${timeFormatter(c.start)}</time>`
-            + `<span class="text">${cueHtml(c)}</span>${i1 ? `<span class="badge" title="exactly one unknown word">i+1</span>` : ""}</li>`;
+            + `<span class="text">${cueHtml(c)}</span>${i1 ? `<span class="badge" title="exactly one unknown word">i+1</span>` : ""}`
+            + `<button class="sync-line">sync</button></li>`;
     }).join("");
 }
 
