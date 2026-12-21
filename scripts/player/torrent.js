@@ -139,7 +139,9 @@ export const openTorrentFile = (file) => start(async () => {
 
 // ---------- several audio tracks ----------
 
-const PROBE_BYTES = 8 * 1024 * 1024;   // a container lists its tracks at the start
+// a container lists its tracks at the start, but fonts packed into an anime .mkv can come before
+// them and take tens of MB: so a bigger piece when the first one wasn't enough
+const PROBE_BYTES = [8 * 1024 * 1024, 64 * 1024 * 1024];
 let audioFor = null;                    // {link, probe, native, loading, loaded, failed} of the episode playing
 const playingLink = () => el.video.currentSrc.replace(location.origin, "");
 const fileName = (link) => decodeURIComponent(link.split("/").pop());
@@ -148,15 +150,23 @@ const savedTrack = (link) => (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).
 async function probeAudio(link) {
     const a = audioFor = { link, probe: null, native: false, loading: false, loaded: false };
     if (ui.audio) ui.audio.hidden = true;
+    // the player switches tracks itself (the desktop app): the language you learn plays now, no waiting.
+    // It reads the track list on its own, so this doesn't wait for the probe below.
+    dualAudio.loadStream([], savedTrack(link)).then((ok) => {
+        if (audioFor !== a || !ok) return;
+        a.native = true;
+        if (ui.audio) ui.audio.hidden = true;
+    });
     try {
-        const res = await fetch(link, { headers: { Range: `bytes=0-${PROBE_BYTES - 1}` } });
-        const start = await res.blob();
-        if (audioFor !== a) return;
-        a.probe = await dualAudio.probeTracks(new File([start], fileName(link)));
-        if (audioFor !== a || !a.probe) return;
-        // the player switches tracks itself: the language you learn plays now, no waiting
-        if (a.probe.audio.length > 1) a.native = await dualAudio.loadStream(a.probe.audio, savedTrack(link));
-        if (audioFor !== a || a.native || !a.probe.needsSwitch || !ui.audio) return;
+        for (const bytes of PROBE_BYTES) {
+            const res = await fetch(link, { headers: { Range: `bytes=0-${bytes - 1}` } });
+            const start = await res.blob();
+            if (audioFor !== a) return;
+            a.probe = await dualAudio.probeTracks(new File([start], fileName(link)));
+            if (audioFor !== a || !a.probe) return;
+            if (a.probe.audio.length || start.size < bytes) break;   // found them, or that was the whole file
+        }
+        if (a.native || !a.probe.needsSwitch || !ui.audio) return;
         ui.audio.hidden = false;
         ui.audio.textContent = t("This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.")
             .replace("{lang}", t(learningEnglish() ? "English" : "Japanese"));
@@ -168,8 +178,11 @@ async function probeAudio(link) {
 async function loadWhole(link) {
     const a = audioFor;
     if (!a || a.link !== link || a.loaded || a.loading || a.failed || !a.probe) return;
-    // already switched while it played: reading it all is only worth it for its subtitles
-    if ((a.probe.audio.length < 2 || a.native) && !a.probe.subtitles.some(dualAudio.isTextSubtitle)) return;
+    // already switched while it played: reading it all is only worth it for its subtitles. A probe that
+    // found no tracks at all couldn't read the start: then the whole file is the only way to know.
+    const textSubs = a.probe.subtitles.some(dualAudio.isTextSubtitle);
+    if (a.native && !textSubs) return;
+    if (a.probe.audio.length === 1 && !textSubs) return;
     a.loading = true;
     try {
         const whole = await (await fetch(link)).blob();

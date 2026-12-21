@@ -197,12 +197,17 @@ export async function load(f, preferred) {
     offer(preferred);
 }
 
-// The video plays from a link that is still coming in (a torrent episode): its tracks were read from
-// the start of it. Switching works only where the player does it itself; returns false where it can't.
+// The video plays from a link that is still coming in (a torrent episode). audioTracks: what ffmpeg
+// read from the start of it, or [] when it couldn't (the fonts some releases carry can push the track
+// list past the part it read): then the player's own list says which track is which. Switching works
+// only where the player does it itself; returns false where it can't.
 export async function loadStream(audioTracks, preferred) {
     const myJob = job;
-    if (!(await nativeTracks(audioTracks.length)) || myJob !== job) return false;
-    tracks = audioTracks;
+    const list = await nativeTracks(audioTracks.length || null);
+    if (!list || myJob !== job) return false;
+    tracks = audioTracks.length ? audioTracks : [...list].map((t, n) => ({
+        n, lang: t.language || "und", codec: "", title: t.label || "", isDefault: t.enabled,
+    }));
     offer(preferred);
     return true;
 }
@@ -274,7 +279,7 @@ async function choose(n) {
 
 // The video's audio tracks as the player sees them, once it has read the file's header; null where
 // the player can't switch tracks (a browser without video.audioTracks) or sees another number of them
-// than ffmpeg did (then track n wouldn't be the same track).
+// than ffmpeg did (then track n wouldn't be the same track). count null: any number above one.
 async function nativeTracks(count = tracks.length) {
     const v = el.video;
     if (!v.audioTracks) return null;
@@ -286,7 +291,8 @@ async function nativeTracks(count = tracks.length) {
         });
         if (myJob !== job || v.readyState < 1) return null;
     }
-    return v.audioTracks.length === count && count > 1 ? v.audioTracks : null;
+    const n = v.audioTracks.length;
+    return n > 1 && (count === null || n === count) ? v.audioTracks : null;
 }
 
 // Let the video play track n itself: no copying, works from the first second
