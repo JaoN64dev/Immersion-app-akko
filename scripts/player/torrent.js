@@ -140,7 +140,7 @@ export const openTorrentFile = (file) => start(async () => {
 // ---------- several audio tracks ----------
 
 const PROBE_BYTES = 8 * 1024 * 1024;   // a container lists its tracks at the start
-let audioFor = null;                    // {link, probe, native, loading, loaded} of the episode playing
+let audioFor = null;                    // {link, probe, native, loading, loaded, failed} of the episode playing
 const playingLink = () => el.video.currentSrc.replace(location.origin, "");
 const fileName = (link) => decodeURIComponent(link.split("/").pop());
 const savedTrack = (link) => (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).audioTrack;
@@ -167,7 +167,7 @@ async function probeAudio(link) {
 // subtitles inside (otherwise there's nothing to gain from reading it all into the page)
 async function loadWhole(link) {
     const a = audioFor;
-    if (!a || a.link !== link || a.loaded || a.loading || !a.probe) return;
+    if (!a || a.link !== link || a.loaded || a.loading || a.failed || !a.probe) return;
     // already switched while it played: reading it all is only worth it for its subtitles
     if ((a.probe.audio.length < 2 || a.native) && !a.probe.subtitles.some(dualAudio.isTextSubtitle)) return;
     a.loading = true;
@@ -177,7 +177,12 @@ async function loadWhole(link) {
         a.loaded = true;
         if (ui.audio) ui.audio.hidden = true;
         dualAudio.load(new File([whole], fileName(link)), savedTrack(link));
-    } catch { /* tried again on the next poll */ } finally {
+    } catch (err) {
+        // reading a whole episode into the page can fail on a big one: say why, and don't fetch it
+        // again every two seconds
+        console.warn("torrent: couldn't read the finished episode for the audio switcher", err);
+        a.failed = true;
+    } finally {
         a.loading = false;
     }
 }
