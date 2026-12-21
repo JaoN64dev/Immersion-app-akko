@@ -6,6 +6,7 @@ import { $, el } from "../core/dom.js";
 import { store } from "../core/utils.js";
 import { parseSubtitle } from "../subtitles/parse.js";
 import * as progress from "../progress.js";
+import { delayInput, showDelay } from "./delay-input.js";
 
 const MODES = [["paused", "when paused"], ["always", "always"], ["off", "off"]];
 const MODE_KEY = "akko-subs2-mode";
@@ -45,7 +46,7 @@ export function render() {
 
 function setOffset(v, { save = true } = {}) {
     offset = Math.round(v * 10) / 10;
-    ui.offset.textContent = (offset > 0 ? "+" : "") + offset.toFixed(1) + "s";
+    showDelay(ui.offset, offset);
     if (save) progress.update({ offset2: offset });
     shownKey = null;
     render();
@@ -105,6 +106,7 @@ export function init() {
     ui.file.addEventListener("change", loadFile);
     ui.minus.addEventListener("click", () => setOffset(offset - 0.1));
     ui.plus.addEventListener("click", () => setOffset(offset + 0.1));
+    delayInput(ui.offset, () => offset, setOffset);
     ui.remove.addEventListener("click", () => clear());
     for (const ev of ["play", "pause", "seeked"]) el.video.addEventListener(ev, render);
 }

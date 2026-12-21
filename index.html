@@ -200,7 +200,7 @@
                     <label>show <select id="sub2-mode"></select></label>
                     <span class="offset">delay
                         <button id="sub2-minus" title="2nd subs earlier">−</button>
-                        <output id="sub2-offset">0.0s</output>
+                        <input id="sub2-offset" class="offset-input" value="0.0s" inputmode="decimal">
                         <button id="sub2-plus" title="2nd subs later">+</button>
                     </span>
                     <button id="sub2-remove" title="remove the 2nd subs">✕</button>
@@ -260,7 +260,7 @@
                                         <label><input id="blur-subs" type="checkbox"> blur</label>
                                         <span class="offset">delay
                                             <button id="offset-minus" title="subs earlier ([)">−</button>
-                                            <output id="offset-value" title="click to set it back to 0">0.0s</output>
+                                            <input id="offset-value" class="offset-input" value="0.0s" inputmode="decimal">
                                             <button id="offset-plus" title="subs later (])">+</button>
                                         </span>
                                         <button id="sync-here" title="make the next subtitle line start right now">sync to now</button>

@@ -7,6 +7,7 @@ import { tokenize } from "../words/render.js";
 import { renderSubtitle, renderTranscript, renderStats, refreshWords, forceRedraw } from "./render.js";
 import { updateNowPlaying } from "./video.js";
 import * as progress from "../progress.js";
+import { delayInput, showDelay } from "./delay-input.js";
 
 let pauseAt = null;        // auto-pause target time
 
@@ -78,7 +79,7 @@ async function tokenizeCues(cues) {
 
 export function setOffset(v) {
     state.offset = Math.round(v * 10) / 10;
-    el.offsetValue.textContent = (state.offset > 0 ? "+" : "") + state.offset.toFixed(1) + "s";
+    showDelay(el.offsetValue, state.offset);
     progress.update({ offset: state.offset });
     forceRedraw();
 }
@@ -153,7 +154,7 @@ export function init() {
     // Shift-click: a whole second at a time
     el.offsetMinus.addEventListener("click", (e) => nudgeOffset(e.shiftKey ? -1 : -0.1));
     el.offsetPlus.addEventListener("click", (e) => nudgeOffset(e.shiftKey ? 1 : 0.1));
-    el.offsetValue.addEventListener("click", () => setOffset(0));
+    delayInput(el.offsetValue, () => state.offset, setOffset);
     el.syncHere.addEventListener("click", syncNextToNow);
     el.syncShown.addEventListener("click", syncShownToNow);
 
@@ -165,6 +166,7 @@ export function init() {
         const li = e.target.closest("li");
         if (!li) return;
         const idx = [...el.transcript.children].indexOf(li);
+        if (e.target.closest(".sync-line")) { syncLineToNow(idx); return; }
         if (e.shiftKey) { e.preventDefault(); syncLineToNow(idx); } else seekToCue(idx);
     });
 }

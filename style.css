@@ -500,6 +500,8 @@ main .card {
 .toolbar .offset {display: inline-flex; align-items: center; gap: .3em;}
 .toolbar .offset button {padding: 0 .6em;}
 .toolbar output {min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums;}
+.offset-input {width: 4.2em; text-align: center; font: inherit; background: none; color: inherit; border: 1px solid transparent;}
+.offset-input:hover, .offset-input:focus {border-color: var(--border-color);}
 .toolbar .size input {width: 80px; vertical-align: middle;}
 
 /* ---- transcript ---- */
@@ -529,6 +531,9 @@ main .card {
   font-size: .95em;
 }
 .transcript li:hover {background: var(--card);}
+.transcript .sync-line {margin-left: auto; visibility: hidden;}
+.transcript li:hover .sync-line {visibility: visible;}
+.transcript .badge + .sync-line {margin-left: 0;}
 .transcript li.active {background: var(--extra3); box-shadow: inset 4px 0 var(--highlight);}
 .transcript time {color: var(--border-color); font-size: .75em; padding-top: .25em; font-variant-numeric: tabular-nums;}
 

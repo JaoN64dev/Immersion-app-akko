@@ -183,6 +183,7 @@ async function loadWhole(link) {
     const textSubs = a.probe.subtitles.some(dualAudio.isTextSubtitle);
     if (a.native && !textSubs) return;
     if (a.probe.audio.length === 1 && !textSubs) return;
+    if (!a.probe.audio.length && (!/\.mkv$/i.test(link) || el.video.audioTracks?.length < 2)) return;
     a.loading = true;
     try {
         const whole = await (await fetch(link)).blob();
