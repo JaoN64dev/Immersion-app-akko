@@ -11,11 +11,13 @@
 // The torrent bar says how the download goes and deletes the files; leaving the torrent (another
 // video, or closing the page) stops the sharing.
 //
-// Several audio tracks (a "Dual Audio" release, English first): browsers only play the first one,
-// and the audio switcher (scripts/player/dual-audio.js) needs the whole file. So the start of the
-// episode is read to see its tracks, the bar says when the language you learn is there but not first,
-// and once the episode has finished downloading it goes to the switcher like a file from this
-// computer: the right track plays, and the subtitles inside the file can be picked too.
+// Several audio tracks (a "Dual Audio" release, English first): the start of the episode is read to
+// see its tracks. In the desktop app the player switches to the language you learn right away, while
+// the episode is still downloading (scripts/player/dual-audio.js, loadStream). In a browser that can't
+// switch tracks the audio switcher needs the whole file, so the bar says the language you learn is
+// there but not first, and once the episode has finished downloading it goes to the switcher like a
+// file from this computer: the right track plays. Either way the subtitles inside the file can be
+// picked once it's all here.
 
 import { $, el } from "../core/dom.js";
 import { postJson, getJson, store, episodeOf } from "../core/utils.js";
@@ -137,20 +139,34 @@ export const openTorrentFile = (file) => start(async () => {
 
 // ---------- several audio tracks ----------
 
-const PROBE_BYTES = 8 * 1024 * 1024;   // a container lists its tracks at the start
-let audioFor = null;                    // {link, probe, loading, loaded} of the episode playing
+// a container lists its tracks at the start, but fonts packed into an anime .mkv can come before
+// them and take tens of MB: so a bigger piece when the first one wasn't enough
+const PROBE_BYTES = [8 * 1024 * 1024, 64 * 1024 * 1024];
+let audioFor = null;                    // {link, probe, native, loading, loaded, failed} of the episode playing
 const playingLink = () => el.video.currentSrc.replace(location.origin, "");
 const fileName = (link) => decodeURIComponent(link.split("/").pop());
+const savedTrack = (link) => (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).audioTrack;
 
 async function probeAudio(link) {
-    const a = audioFor = { link, probe: null, loading: false, loaded: false };
+    const a = audioFor = { link, probe: null, native: false, loading: false, loaded: false };
     if (ui.audio) ui.audio.hidden = true;
+    // the player switches tracks itself (the desktop app): the language you learn plays now, no waiting.
+    // It reads the track list on its own, so this doesn't wait for the probe below.
+    dualAudio.loadStream([], savedTrack(link)).then((ok) => {
+        if (audioFor !== a || !ok) return;
+        a.native = true;
+        if (ui.audio) ui.audio.hidden = true;
+    });
     try {
-        const res = await fetch(link, { headers: { Range: `bytes=0-${PROBE_BYTES - 1}` } });
-        const start = await res.blob();
-        if (audioFor !== a) return;
-        a.probe = await dualAudio.probeTracks(new File([start], fileName(link)));
-        if (audioFor !== a || !a.probe || !a.probe.needsSwitch || !ui.audio) return;
+        for (const bytes of PROBE_BYTES) {
+            const res = await fetch(link, { headers: { Range: `bytes=0-${bytes - 1}` } });
+            const start = await res.blob();
+            if (audioFor !== a) return;
+            a.probe = await dualAudio.probeTracks(new File([start], fileName(link)));
+            if (audioFor !== a || !a.probe) return;
+            if (a.probe.audio.length || start.size < bytes) break;   // found them, or that was the whole file
+        }
+        if (a.native || !a.probe.needsSwitch || !ui.audio) return;
         ui.audio.hidden = false;
         ui.audio.textContent = t("This episode also has {lang} audio: akko switches to it as soon as the episode has finished downloading.")
             .replace("{lang}", t(learningEnglish() ? "English" : "Japanese"));
@@ -161,17 +177,25 @@ async function probeAudio(link) {
 // subtitles inside (otherwise there's nothing to gain from reading it all into the page)
 async function loadWhole(link) {
     const a = audioFor;
-    if (!a || a.link !== link || a.loaded || a.loading || !a.probe) return;
-    if (a.probe.audio.length < 2 && !a.probe.subtitles.some(dualAudio.isTextSubtitle)) return;
+    if (!a || a.link !== link || a.loaded || a.loading || a.failed || !a.probe) return;
+    // already switched while it played: reading it all is only worth it for its subtitles. A probe that
+    // found no tracks at all couldn't read the start: then the whole file is the only way to know.
+    const textSubs = a.probe.subtitles.some(dualAudio.isTextSubtitle);
+    if (a.native && !textSubs) return;
+    if (a.probe.audio.length === 1 && !textSubs) return;
     a.loading = true;
     try {
         const whole = await (await fetch(link)).blob();
         if (audioFor !== a || playingLink() !== link) return;
         a.loaded = true;
         if (ui.audio) ui.audio.hidden = true;
-        const saved = (store.get(PROGRESS_KEY, {})[`url:${link}`] || {}).audioTrack;
-        dualAudio.load(new File([whole], fileName(link)), saved);
-    } catch { /* tried again on the next poll */ } finally {
+        dualAudio.load(new File([whole], fileName(link)), savedTrack(link));
+    } catch (err) {
+        // reading a whole episode into the page can fail on a big one: say why, and don't fetch it
+        // again every two seconds
+        console.warn("torrent: couldn't read the finished episode for the audio switcher", err);
+        a.failed = true;
+    } finally {
         a.loading = false;
     }
 }

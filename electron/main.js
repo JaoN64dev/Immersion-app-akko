@@ -13,6 +13,11 @@ const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, shell, dialog, Menu, Tray, nativeImage, screen, nativeTheme, clipboard } = require('electron');
 
+// Lets the player switch a video's audio track itself (video.audioTracks), so a dual-audio episode
+// plays Japanese from the first second, even while a torrent is still downloading it. Without it
+// scripts/player/dual-audio.js has to copy the track out of the whole file first.
+app.commandLine.appendSwitch('enable-blink-features', 'AudioVideoTracks');
+
 // Its own port, so the desktop app and `npm start` (3000) can run at the same time.
 // Never change it: the pages' storage belongs to this address, so a new port = empty app.
 const PORT = 3417;
