@@ -80,10 +80,14 @@ export function plainHtml(text) {
 export function recolor(root) {
     root.querySelectorAll(".w[data-c]").forEach((w) => {
         const flash = w.classList.contains("flash");
-        w.className = `w s-${wordStatus(w.dataset.b)}${flash ? " flash" : ""}`;
+        const name = `w s-${wordStatus(w.dataset.b)}${flash ? " flash" : ""}`;
+        if (w.className !== name) w.className = name;
     });
     // an expression's underline goes once it's known
-    root.querySelectorAll(".w[data-ex]").forEach((w) => { w.dataset.exs = wordStatus(w.dataset.ex); });
+    root.querySelectorAll(".w[data-ex]").forEach((w) => {
+        const status = wordStatus(w.dataset.ex);
+        if (w.dataset.exs !== status) w.dataset.exs = status;
+    });
 }
 
 // The text of the whole expression a word is part of: the neighbouring words with the same data-ex

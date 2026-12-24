@@ -4,7 +4,7 @@ import { el } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { timeFormatter } from "../core/utils.js";
 import { pctLevel } from "../words/status.js";
-import { tokensHtml, plainHtml, unknownIn, comprehension } from "../words/render.js";
+import { tokensHtml, plainHtml, unknownIn, comprehension, recolor } from "../words/render.js";
 import { activeCues, cueIndexAt } from "./cues.js";
 import * as progress from "../progress.js";
 import * as subs2 from "./subs2.js";
@@ -50,16 +50,34 @@ export function forceRedraw() {
     renderSubtitle();
 }
 
+const I1_BADGE = `<span class="badge" title="exactly one unknown word">i+1</span>`;
+const isI1 = (c) => !!c.tokens && unknownIn(c.tokens).size === 1;
+
 export function renderTranscript() {
     el.transcript.innerHTML = state.cues.map((c) => {
-        const i1 = c.tokens && unknownIn(c.tokens).size === 1;
+        const i1 = isI1(c);
         return `<li${i1 ? ` class="i1"` : ""}><time>${timeFormatter(c.start)}</time>`
-            + `<span class="text">${cueHtml(c)}</span>${i1 ? `<span class="badge" title="exactly one unknown word">i+1</span>` : ""}`
+            + `<span class="text">${cueHtml(c)}</span>${i1 ? I1_BADGE : ""}`
             + `<button class="sync-line">sync</button></li>`;
     }).join("");
 }
 
-// re-colour everything after a word's status changes, without jumping the transcript
+function recolorTranscript() {
+    recolor(el.transcript);
+    const lines = el.transcript.children;
+    state.cues.forEach((c, i) => {
+        const line = lines[i];
+        const i1 = isI1(c);
+        if (line.classList.contains("i1") === i1) return;
+        line.classList.toggle("i1", i1);
+        if (i1) line.querySelector(".text").insertAdjacentHTML("afterend", I1_BADGE);
+        else line.querySelector(".badge").remove();
+    });
+    recolor(el.overlay);
+    renderStats();
+}
+
+// draw everything again once the lines are split into words, without jumping the transcript
 export function refreshWords() {
     const top = el.transcript.scrollTop;
     renderTranscript();
@@ -87,5 +105,5 @@ export function renderStats() {
 }
 
 export function init() {
-    window.addEventListener("akko-words-changed", refreshWords);
+    window.addEventListener("akko-words-changed", recolorTranscript);
 }
