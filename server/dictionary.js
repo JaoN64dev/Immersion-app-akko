@@ -44,6 +44,26 @@ let expressions = null;   // ExpressionIndex (server/expressions.js), once built
 let expressionCandidates = [];   // [{key, forms, kind}] from JMdict, gathered while indexing it
 const ready = { dict: false, tokenizer: false, kanji: false, pitch: false, expressions: false, error: null };
 
+// ---------- long work, in short turns ----------
+
+const BREATH_MS = 12;
+const nextTurn = () => new Promise((done) => setImmediate(done));
+function breather() {
+  let since = performance.now();
+  return () => (performance.now() - since < BREATH_MS ? null : nextTurn().then(() => { since = performance.now(); }));
+}
+
+async function inTurns(lines, work) {
+  const out = [];
+  const tired = breather();
+  for (const line of lines) {
+    out.push(work(String(line)));
+    const rest = tired();
+    if (rest) await rest;
+  }
+  return out;
+}
+
 // ---------- downloads ----------
 
 async function download(url, what) {
@@ -135,11 +155,12 @@ class Entries {
 }
 
 // {"entries":[{…},{…}],"tags":{…},"version":"…"} -> where each entry's bytes are, and the rest
-function readDict(buf) {
+async function readDict(buf) {
   const KEY = '"entries":[';
   const at = buf.indexOf(KEY);
   if (at < 0) throw new Error('the dictionary file is damaged');
   const starts = [], ends = [];
+  const tired = breather();
   let i = at + KEY.length, depth = 0, inString = false, start = 0;
   for (; i < buf.length; i++) {
     const c = buf[i];
@@ -155,7 +176,12 @@ function readDict(buf) {
     } else if (c === 0x7d || c === 0x5d) {       // } ]
       if (depth === 0) break;                    // the end of "entries"
       depth--;
-      if (depth === 0) { starts.push(start); ends.push(i + 1); }
+      if (depth === 0) {
+        starts.push(start);
+        ends.push(i + 1);
+        const rest = tired();
+        if (rest) await rest;
+      }
     }
   }
   const rest = JSON.parse(buf.toString('utf8', 0, at) + KEY + buf.toString('utf8', i));
@@ -163,10 +189,12 @@ function readDict(buf) {
 }
 
 // Put a word dictionary in use. Lookups keep using the old one until the new one is indexed.
-function useDict(d) {
+async function useDict(d) {
   const idx = new Map();
   const candidates = [];
-  d.entries.forEach((e, i) => {
+  const tired = breather();
+  for (let i = 0; i < d.entries.length; i++) {
+    const e = d.entries.parse(i);
     for (const text of new Set([...e.k, ...e.r, ...(e.h || [])])) {
       const v = idx.get(text);
       if (v === undefined) idx.set(text, i);
@@ -179,7 +207,9 @@ function useDict(d) {
       const forms = (e.k.length ? e.k : e.r).filter(anyKanji);
       if (forms.length) candidates.push({ key: forms[0], forms, kind: idiom ? 'i' : 'p' });
     }
-  });
+    const rest = tired();
+    if (rest) await rest;
+  }
   dict = d;
   index = idx;
   expressionCandidates = candidates;
@@ -318,7 +348,7 @@ async function readOrBuildDict() {
     fs.writeFileSync(DICT_FILE, JSON.stringify(compact(JSON.parse(entry.getData().toString('utf8')))));
     fs.unlinkSync(ZIP_FILE);
   }
-  useDict(readDict(fs.readFileSync(DICT_FILE)));
+  await useDict(await readDict(await fs.promises.readFile(DICT_FILE)));
   console.log(`dictionary: ${dict.entries.length} entries ready`);
 }
 
@@ -347,7 +377,7 @@ async function loadKanji() {
     fs.mkdirSync(DATA, { recursive: true });
     fs.writeFileSync(KANJI_FILE, JSON.stringify(compactKanji(firstJsonIn(await downloadRelease(/^kanjidic2-en-\d.*\.json\.zip$/)))));
   }
-  kanji = JSON.parse(fs.readFileSync(KANJI_FILE, 'utf8'));
+  kanji = JSON.parse(await fs.promises.readFile(KANJI_FILE, 'utf8'));
   ready.kanji = true;
   console.log(`kanji: ${Object.keys(kanji).length} ready`);
 }
@@ -392,7 +422,7 @@ function replaceFile(file, text) {
   fs.renameSync(file + '.new', file);
 }
 
-function install({ kind, data }) {
+async function install({ kind, data }) {
   if (kind === 'words') {
     let d;
     try { d = compact(data); } catch { throw new Error('this JMdict file is in a format akko doesn\'t know'); }
@@ -400,7 +430,7 @@ function install({ kind, data }) {
     const previous = dict && dict.version;
     const previousCount = dict ? dict.entries.length : 0;
     replaceFile(DICT_FILE, JSON.stringify(d));
-    useDict(readDict(fs.readFileSync(DICT_FILE)));
+    await useDict(await readDict(fs.readFileSync(DICT_FILE)));
     console.log(`dictionary: installed JMdict ${d.version || ''} (${d.entries.length} entries)`);
     // previousCount lets the page warn about a much smaller dictionary (e.g. jmdict-eng-common)
     return { kind, count: d.entries.length, version: d.version || null, previous: previous || null, previousCount };
@@ -442,13 +472,17 @@ async function loadPitch() {
     fs.mkdirSync(DATA, { recursive: true });
     fs.writeFileSync(ACCENTS_FILE, await download(ACCENTS_URL, 'pitch accents'));
   }
-  pitch = new Map();
-  for (const line of fs.readFileSync(ACCENTS_FILE, 'utf8').split('\n')) {
+  const found = new Map();
+  const tired = breather();
+  for (const line of (await fs.promises.readFile(ACCENTS_FILE, 'utf8')).split('\n')) {
+    const rest = tired();
+    if (rest) await rest;
     const [word, reading, accents] = line.trim().split('\t');
     if (!word || !accents) continue;
     const nums = accents.split(',').map((n) => parseInt(n, 10)).filter((n) => !isNaN(n));
-    if (nums.length) pitch.set(`${word}\t${reading || word}`, nums);
+    if (nums.length) found.set(`${word}\t${reading || word}`, nums);
   }
+  pitch = found;
   ready.pitch = true;
   console.log(`pitch accent: ${pitch.size} words ready`);
 }
@@ -737,19 +771,6 @@ async function jishoLookup(q) {
 
 const router = express.Router();
 
-const BREATH_MS = 12;
-async function inTurns(lines, work) {
-  const out = [];
-  let since = performance.now();
-  for (const line of lines) {
-    out.push(work(String(line)));
-    if (performance.now() - since < BREATH_MS) continue;
-    await new Promise((done) => setImmediate(done));
-    since = performance.now();
-  }
-  return out;
-}
-
 router.post('/tokenize', express.json({ limit: '5mb' }), async (req, res) => {
   const lines = Array.isArray(req.body.lines) ? req.body.lines : [];
   // Korean, Chinese and every other dictionary-first language (server/multilingual.js). No waiting:
@@ -954,7 +975,7 @@ router.post('/dictionary/update', installRoute(async (req, res) => {
     // both downloads first: if one fails, nothing has changed yet
     const wordsFile = readDictionaryFile(await downloadRelease(/^jmdict-eng-\d.*\.json\.zip$/));
     const kanjiFile = readDictionaryFile(await downloadRelease(/^kanjidic2-en-\d.*\.json\.zip$/));
-    return [install(wordsFile), install(kanjiFile)];
+    return [await install(wordsFile), await install(kanjiFile)];
   });
   res.json({ installed, ...dictionaryInfo() });
 }));
