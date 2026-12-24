@@ -32,6 +32,16 @@ export function watchingOrder(files) {
 const LINK = /^\/api\/torrent\/([a-f0-9]{40})\/(\d+)\//;
 export const FINISHED = 0.9;            // watched this far: the episode counts as seen
 
+export function watchedFiles(records, hash, files) {
+    const done = (records || []).filter((r) => r && typeof r.url === "string" && (LINK.exec(r.url) || [])[1] === hash
+        && r.duration > 0 && r.time / r.duration >= FINISHED);
+    const indexes = new Set(done.map((r) => Number(LINK.exec(r.url)[2])));
+    const names = new Set(done.map((r) => r.videoName));
+    return files.filter((f) => (f.index === null
+        ? names.has(f.name) && files.filter((x) => x.name === f.name).length === 1
+        : indexes.has(f.index)));
+}
+
 export function pickEpisode(records, hash, files) {
     if (!files.length) return null;
     const mine = (records || [])

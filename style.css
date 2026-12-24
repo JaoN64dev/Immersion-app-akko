@@ -1002,7 +1002,7 @@ main .quiet-danger:hover {background: #c62828; color: #fff; border-color: #c6282
   .anki-summary-hint {display: none;}
 }
 @media only screen and (max-width: 600px) {
-  .watch-page #search-section h1 {font-size: 24px; padding: .3em .6em;}
+  .watch-page #watch-top h1 {font-size: 24px; padding: .3em .6em;}
   .watch-page .dashed-heading {margin-inline: 0; padding: 0 .5em;}
   .flow-steps {margin-inline: 0; padding: 0 .5em;}
   .watch-page .anki-body .row {grid-template-columns: 1fr; gap: .2em;}
@@ -1849,6 +1849,11 @@ main .review-modes button[aria-selected="true"] {background: var(--post-bg); col
 .review-cloze .blank {letter-spacing: .08em; color: var(--main-color);}
 .review-audio-hint {font-size: .85em; color: var(--ink-soft); margin: 0;}
 .review-play.big {font-size: 1.1em; padding: .4em 1em;}
+
+.downloads {display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1em; margin-block: .8em;}
+.downloads details {flex-basis: 100%;}
+.downloads summary {cursor: pointer; font-size: .9em;}
+.downloads .file-list {max-height: 16em; overflow-y: auto; margin-block: .4em 0;}
 
 /* ---- watch: a magnet link (scripts/player/torrent.js) ---- */
 .torrent-bar {display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1em;}

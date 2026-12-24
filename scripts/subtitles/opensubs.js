@@ -15,7 +15,7 @@ let results = [];
 
 function say(html) { ui.status.innerHTML = html; }
 
-const NO_KEY = `to search here, add your free OpenSubtitles API key in <a href="/settings.html#subtitles-section">Settings</a>. or load a subtitle file below.`;
+const NO_KEY = `to search here, add your free OpenSubtitles API key in <a href="/settings.html#subtitles-section">Settings</a>. or load a subtitle file above.`;
 
 async function search(e) {
     e.preventDefault();

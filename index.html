@@ -44,8 +44,8 @@
             <nav id="navi">
             <details open=""><summary>Watch</summary>
             <ul>
-                <li><a href="#search-section">search</a></li>
                 <li><a href="#player-section">player</a></li>
+                <li><a href="#search-section">search</a></li>
                 <li><a href="#mined-section">mined words</a></li>
             </ul>
             </details>
@@ -79,81 +79,21 @@
         <main>
         <div id="content">
 
-            <!-- SEARCH -->
-
             <a class="en-only" href="https://1337x.to/" target="akko-window">Download videos....</a>
-            <section id="search-section">
+            <section id="watch-top">
                 <a class="ja-only" href="https://nyaa.si" target="akko-window">Download videos here...</a>
                 <h1><span class="ja-only">アニメ Immersion</span><span class="en-only">Watch</span> <small class="h1-note">| see Keys before you start</small></h1>
                 <div id="continue" class="continue" hidden>
                     <h3 class="continue-title"><span class="ja-only">続きから </span><small>continue watching</small></h3>
                     <div id="continue-list" class="continue-list"></div>
                 </div>
-                <h2 class="dashed-heading">Add subtitles</h2>
-                <div class="note settings-note en-only" data-i18n="watch-en-hint">
-                    <p>Load a video below, then its English subtitles with <b>own subtitle file</b> (.srt / .ass / .vtt). Free English subtitles: <a href="https://www.opensubtitles.org" target="_blank" rel="noopener">OpenSubtitles</a>, <a href="https://subdl.com" target="_blank" rel="noopener">SubDL</a>. Many video files already have English subtitles inside; a tool like MKVToolNix can save them as .srt.</p>
-                    <p>For an American accent, try sitcoms and dramas (<i>Friends</i>, <i>The Office</i>, <i>Modern Family</i>), animated films and YouTube.</p>
-                </div>
-                <form id="os-form" class="bubble search-bar os-form en-only">
-                    <input id="os-query" type="search" placeholder="search English subtitles… (e.g. Friends, Inception)" autocomplete="off">
-                    <input id="os-season" type="number" min="1" placeholder="season" title="season (for shows)">
-                    <input id="os-episode" type="number" min="1" placeholder="episode" title="episode (for shows)">
-                    <button type="submit">search</button>
-                </form>
-                <p id="os-status" class="status en-only"></p>
-                <ul id="os-results" class="file-list os-results en-only" translate="no"></ul>
-                <ol class="flow-steps ja-only" aria-label="how it works">
-                    <li><b>①</b> 探す search</li>
-                    <li><b>②</b> pick the show</li>
-                    <li><b>③</b> pick a Japanese subtitle</li>
-                    <li><b>④</b> 観る watch</li>
-                </ol>
-                <form id="search-form" class="bubble search-bar ja-only">
-                    <select id="search-kind" class="search-kind" aria-label="what to search" title="anime come from AniList + kitsunekko; films and dramas from JP-Subtitles on GitHub">
-                        <option value="anime">アニメ anime</option>
-                        <option value="film">映画・ドラマ films &amp; dramas</option>
-                    </select>
-                    <input id="search-input" type="search" placeholder="search an anime… (e.g. Frieren, 3-gatsu no Lion)" autocomplete="off">
-                    <button type="submit">探す</button>
-                </form>
-                <p id="search-status" class="status"></p>
-                <div id="results" class="results"></div>
-            </section>
-
-            <!-- SELECTED SHOW + SUBTITLES -->
-            <section id="show-section" class="show-layout" hidden>
-                <div class="show-head">
-                    <img id="show-cover" alt="">
-                    <div>
-                        <h2 id="show-native"></h2>
-                        <p id="show-romaji" class="muted"></p>
-                        <p id="show-meta" class="muted"></p>
-                    </div>
-                </div>
-
-                <div class="note sub-browser">
-                    <div class="sub-browser-actions">
-                        <button id="show-toggle" class="show-toggle" title="show / hide the subtitle list">hide list ▴</button>
-                        <button id="show-close" class="show-close" title="close this and the search results">✕</button>
-                    </div>
-                    <h3><span class="step-no">③</span> Japanese subtitles <small>(kitsunekko.net + <a href="https://github.com/Ajatt-Tools/kitsunekko-mirror" target="_blank" rel="noopener">GitHub mirror</a> + <a href="https://github.com/Matchoo95/JP-Subtitles" target="_blank" rel="noopener">JP-Subtitles</a>)</small></h3>
-                    <div class="sub-browser-controls">
-                        <label>folder
-                            <select id="folder-select"></select>
-                        </label>
-                        <label>episode
-                            <input id="file-filter" type="search" placeholder="filter, e.g. 03">
-                        </label>
-                    </div>
-                    <details class="sub-browser-more">
-                        <summary>wrong show? find another folder</summary>
-                        <label class="row">search folders
-                            <input id="folder-filter" type="search" placeholder="type a romaji title…" list="folder-list">
-                            <datalist id="folder-list"></datalist>
-                        </label>
+                <div id="downloads" class="bubble downloads" hidden>
+                    <span id="downloads-text"></span>
+                    <button id="downloads-watched" type="button" class="quiet-danger" hidden></button>
+                    <details>
+                        <summary>see the episodes</summary>
+                        <ul id="downloads-list" class="file-list"></ul>
                     </details>
-                    <p id="files-status" class="status dark"></p>
-                    <ul id="file-list" class="file-list"></ul>
                 </div>
             </section>
 
@@ -169,6 +109,7 @@
                         <input id="video-url" type="url" placeholder="or paste a direct video link (.mp4 / .webm / .m3u8) or a magnet link">
                         <button type="submit">load</button>
                     </form>
+                    <button type="button" id="find-subs">find subtitles ↓</button>
                     <label class="btn">own subtitle file
                         <input id="sub-file" type="file" accept=".srt,.ass,.ssa,.vtt" hidden>
                     </label>
@@ -298,6 +239,77 @@
                         </div>
                         <ol id="transcript" class="transcript" lang="ja"></ol>
                     </div>
+                </div>
+            </section>
+
+            <!-- SEARCH -->
+
+            <section id="search-section">
+                <h2 class="dashed-heading">Add subtitles</h2>
+                <div class="note settings-note en-only" data-i18n="watch-en-hint">
+                    <p>Load a video above, then its English subtitles with <b>own subtitle file</b> (.srt / .ass / .vtt). Free English subtitles: <a href="https://www.opensubtitles.org" target="_blank" rel="noopener">OpenSubtitles</a>, <a href="https://subdl.com" target="_blank" rel="noopener">SubDL</a>. Many video files already have English subtitles inside; a tool like MKVToolNix can save them as .srt.</p>
+                    <p>For an American accent, try sitcoms and dramas (<i>Friends</i>, <i>The Office</i>, <i>Modern Family</i>), animated films and YouTube.</p>
+                </div>
+                <form id="os-form" class="bubble search-bar os-form en-only">
+                    <input id="os-query" type="search" placeholder="search English subtitles… (e.g. Friends, Inception)" autocomplete="off">
+                    <input id="os-season" type="number" min="1" placeholder="season" title="season (for shows)">
+                    <input id="os-episode" type="number" min="1" placeholder="episode" title="episode (for shows)">
+                    <button type="submit">search</button>
+                </form>
+                <p id="os-status" class="status en-only"></p>
+                <ul id="os-results" class="file-list os-results en-only" translate="no"></ul>
+                <ol class="flow-steps ja-only" aria-label="how it works">
+                    <li><b>①</b> 探す search</li>
+                    <li><b>②</b> pick the show</li>
+                    <li><b>③</b> pick a Japanese subtitle</li>
+                    <li><b>④</b> 観る watch</li>
+                </ol>
+                <form id="search-form" class="bubble search-bar ja-only">
+                    <select id="search-kind" class="search-kind" aria-label="what to search" title="anime come from AniList + kitsunekko; films and dramas from JP-Subtitles on GitHub">
+                        <option value="anime">アニメ anime</option>
+                        <option value="film">映画・ドラマ films &amp; dramas</option>
+                    </select>
+                    <input id="search-input" type="search" placeholder="search an anime… (e.g. Frieren, 3-gatsu no Lion)" autocomplete="off">
+                    <button type="submit">探す</button>
+                </form>
+                <p id="search-status" class="status"></p>
+                <div id="results" class="results"></div>
+            </section>
+
+            <!-- SELECTED SHOW + SUBTITLES -->
+            <section id="show-section" class="show-layout" hidden>
+                <div class="show-head">
+                    <img id="show-cover" alt="">
+                    <div>
+                        <h2 id="show-native"></h2>
+                        <p id="show-romaji" class="muted"></p>
+                        <p id="show-meta" class="muted"></p>
+                    </div>
+                </div>
+
+                <div class="note sub-browser">
+                    <div class="sub-browser-actions">
+                        <button id="show-toggle" class="show-toggle" title="show / hide the subtitle list">hide list ▴</button>
+                        <button id="show-close" class="show-close" title="close this and the search results">✕</button>
+                    </div>
+                    <h3><span class="step-no">③</span> Japanese subtitles <small>(kitsunekko.net + <a href="https://github.com/Ajatt-Tools/kitsunekko-mirror" target="_blank" rel="noopener">GitHub mirror</a> + <a href="https://github.com/Matchoo95/JP-Subtitles" target="_blank" rel="noopener">JP-Subtitles</a>)</small></h3>
+                    <div class="sub-browser-controls">
+                        <label>folder
+                            <select id="folder-select"></select>
+                        </label>
+                        <label>episode
+                            <input id="file-filter" type="search" placeholder="filter, e.g. 03">
+                        </label>
+                    </div>
+                    <details class="sub-browser-more">
+                        <summary>wrong show? find another folder</summary>
+                        <label class="row">search folders
+                            <input id="folder-filter" type="search" placeholder="type a romaji title…" list="folder-list">
+                            <datalist id="folder-list"></datalist>
+                        </label>
+                    </details>
+                    <p id="files-status" class="status dark"></p>
+                    <ul id="file-list" class="file-list"></ul>
                 </div>
             </section>
 

@@ -86,6 +86,10 @@ function renderResults(list) {
 }
 
 export function init() {
+    document.getElementById("find-subs").addEventListener("click", () => {
+        document.getElementById("search-section").scrollIntoView({ behavior: "smooth" });
+        [el.searchInput, document.getElementById("os-query")].find((x) => x.offsetParent)?.focus({ preventScroll: true });
+    });
     el.searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const q = el.searchInput.value.trim();

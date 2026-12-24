@@ -10,6 +10,7 @@ import * as progress from "../progress.js";
 import { setPresence, tickPresence } from "../core/presence.js";
 import * as playlist from "./playlist.js";
 import * as torrent from "./torrent.js";
+import * as downloads from "./downloads.js";
 import { FINISHED } from "./torrent-episodes.js";
 
 const HLS_JS = "https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.20/hls.min.js";
@@ -95,6 +96,7 @@ export function reopen(rec) {
 
 export function init() {
     torrent.init({ openUrl });
+    downloads.init();
     // one file, or several (a whole season: they become the playlist, scripts/player/playlist.js)
     el.videoFile.addEventListener("change", () => {
         const files = [...el.videoFile.files];

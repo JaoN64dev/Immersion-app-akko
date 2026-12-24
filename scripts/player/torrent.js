@@ -35,6 +35,7 @@ const LINK = /^\/api\/torrent\/([a-f0-9]{40})\/(\d+)\//;
 const PREFETCH_AT = 0.8;          // this far into an episode, the next one starts downloading
 export const isMagnet = (s) => /^magnet:\?/i.test(String(s || "").trim());
 export const hashOf = (url) => (LINK.exec(url || "") || [])[1] || null;
+export const playingHash = () => current;
 const indexOf = (url) => Number((LINK.exec(url || "") || [])[2]);
 export const linkFor = (hash, f) => `/api/torrent/${hash}/${f.index}/${encodeURIComponent(f.name)}`;
 // a link to a .torrent file, like nyaa's download button (…/download/123456.torrent)
