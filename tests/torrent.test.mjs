@@ -75,6 +75,15 @@ test('a magnet link gives its video files, and the episode streams with exact by
     assert.equal((await (await fetch(base)).json())[0].hash, body.hash, 'kept in the list');
 });
 
+test('the subtitle tracks inside a finished episode are listed without sending the episode', { timeout: 60e3 }, async () => {
+    const r = await fetch(`${base}/${seed.infoHash}/subs/0`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), []);
+    assert.equal((await fetch(`${base}/${seed.infoHash}/subs/0/0`)).status, 404);
+    assert.equal((await fetch(`${base}/${seed.infoHash}/subs/7`)).status, 404);
+    assert.equal((await fetch(`${base}/not-a-hash/subs/0`)).status, 400);
+});
+
 test('stop keeps the file; delete removes it and forgets the torrent', { timeout: 60e3 }, async () => {
     const file = path.join(torrent.DIR, 'wagahai.webm');
     assert.ok(fs.existsSync(file), 'downloaded into <data>/torrents');

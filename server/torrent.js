@@ -6,6 +6,8 @@
 //   GET    /api/torrent                                -> the torrents akko kept (for the list / delete)
 //   GET    /api/torrent/:hash                          -> speed, peers, how much of each episode is here
 //   GET    /api/torrent/:hash/:index/:name             -> the episode itself (Range requests, for seeking)
+//   GET    /api/torrent/:hash/subs/:index              -> the subtitle tracks inside a finished .mkv (server/mkv-subs.js)
+//   GET    /api/torrent/:hash/subs/:index/:n           -> one of them, as {text, ext}
 //   POST   /api/torrent/:hash/stop                     -> stop sharing it (the files stay)
 //   DELETE /api/torrent/:hash                          -> stop and delete its files
 //
@@ -18,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { DATA, readJson, writeJson } = require('./paths');
+const mkvSubs = require('./mkv-subs');
 
 const DIR = path.join(DATA, 'torrents');
 const INDEX = path.join(DIR, 'index.json');
@@ -210,6 +213,23 @@ router.get('/:hash', async (req, res) => {
         down: Math.round(t.downloadSpeed), up: Math.round(t.uploadSpeed),
         files: t.ready ? videos(t) : [],
     });
+});
+
+async function finishedMkv(req) {
+    if (!validHash(req.params.hash)) throw new Error('bad torrent');
+    const torrent = await open(req.params.hash);
+    const file = torrent.files[Number(req.params.index)];
+    if (!file || !/\.(mkv|webm)$/i.test(file.name)) throw Object.assign(new Error('that isn\'t an .mkv episode'), { status: 404 });
+    if (file.progress < 1) throw Object.assign(new Error('the episode is still downloading'), { status: 409 });
+    return path.join(torrent.path, file.path);
+}
+
+router.get('/:hash/subs/:index', async (req, res) => {
+    try { res.json(await mkvSubs.list(await finishedMkv(req))); } catch (err) { fail(res, err); }
+});
+
+router.get('/:hash/subs/:index/:n', async (req, res) => {
+    try { res.json(await mkvSubs.extract(await finishedMkv(req), Number(req.params.n))); } catch (err) { fail(res, err); }
 });
 
 router.get('/:hash/:index/:name', async (req, res) => {
