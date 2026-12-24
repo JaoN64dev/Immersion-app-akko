@@ -701,6 +701,7 @@ export default {
         "play the next one by itself": "次の話を自動で再生",
         "next episode…": "次の話へ…",
         "that was the last episode you opened": "開いた中で最後の話でした",
+        "subtitles for this episode: {name}": "この話の字幕: {name}",
         "all the keys of this page": "このページのキー一覧",
         "on this page": "このページ",
         "shows this": "で表示",

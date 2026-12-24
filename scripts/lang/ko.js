@@ -704,6 +704,7 @@ export default {
         "play the next one by itself": "다음 것을 자동 재생",
         "next episode…": "다음 에피소드…",
         "that was the last episode you opened": "그게 마지막으로 연 에피소드였어요",
+        "subtitles for this episode: {name}": "이 에피소드의 자막: {name}",
         "on this page": "이 페이지에서",
         "shows this": "이것을 보여 줌",
         "closes it": "닫음",

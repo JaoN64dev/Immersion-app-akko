@@ -695,6 +695,7 @@ export default {
         "play the next one by itself": "reproducir el siguiente solo",
         "next episode…": "siguiente episodio…",
         "that was the last episode you opened": "ese era el último episodio que abriste",
+        "subtitles for this episode: {name}": "subtítulos de este episodio: {name}",
         "all the keys of this page": "todas las teclas de esta página",
         "on this page": "en esta página",
         "shows this": "muestra esto",

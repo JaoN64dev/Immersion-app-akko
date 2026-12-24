@@ -704,6 +704,7 @@ export default {
         "play the next one by itself": "自动播放下一集",
         "next episode…": "下一集…",
         "that was the last episode you opened": "这是你打开的最后一集",
+        "subtitles for this episode: {name}": "本集字幕：{name}",
         "on this page": "在本页",
         "shows this": "显示这个",
         "closes it": "关闭它",

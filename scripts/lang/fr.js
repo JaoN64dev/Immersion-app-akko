@@ -668,6 +668,7 @@ export default {
         "play the next one by itself": "lire le suivant automatiquement",
         "next episode…": "épisode suivant…",
         "that was the last episode you opened": "c'était le dernier épisode que tu as ouvert",
+        "subtitles for this episode: {name}": "sous-titres de cet épisode : {name}",
         "on this page": "sur cette page",
         "shows this": "affiche ceci",
         "closes it": "le ferme",

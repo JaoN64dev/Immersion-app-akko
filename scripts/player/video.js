@@ -4,6 +4,7 @@ import { el } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { loadScript, timeFormatter } from "../core/utils.js";
 import { renderFiles } from "../subtitles/browser.js";
+import * as nextSubs from "../subtitles/next-episode.js";
 import * as dualAudio from "./dual-audio.js";
 import * as progress from "../progress.js";
 import { setPresence, tickPresence } from "../core/presence.js";
@@ -54,6 +55,7 @@ function videoLoaded() {
     el.stageEmpty.hidden = true;
     updateNowPlaying();
     renderFiles();              // re-highlight subs matching this episode
+    nextSubs.onVideo();
 }
 
 export function updateNowPlaying() {

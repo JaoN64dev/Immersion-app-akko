@@ -704,6 +704,7 @@ export default {
         "play the next one by itself": "die nächste automatisch abspielen",
         "next episode…": "nächste Folge…",
         "that was the last episode you opened": "das war die letzte Folge, die du geöffnet hast",
+        "subtitles for this episode: {name}": "Untertitel für diese Folge: {name}",
         "on this page": "auf dieser Seite",
         "shows this": "zeigt das",
         "closes it": "schließt es",

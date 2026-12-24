@@ -6,6 +6,7 @@ import { state } from "../core/state.js";
 import { escapeHtml, getJson, episodeOf } from "../core/utils.js";
 import { loadSubtitleText } from "../player/cues.js";
 import * as progress from "../progress.js";
+import * as nextSubs from "./next-episode.js";
 
 const SOURCES = { kitsunekko: "kitsunekko.net", github: "GitHub mirror", jpsubs: "JP-Subtitles (films & dramas)" };
 const PLAYABLE = ["srt", "ass", "ssa", "vtt", "zip"];
@@ -181,7 +182,10 @@ export function selectTitle(show) {
 
 // ---------- files ----------
 
+let openDir = "";
+
 async function openFolder(source, dir) {
+    openDir = dir;
     el.filesStatus.textContent = "loading files…";
     el.fileList.innerHTML = "";
     try {
@@ -235,6 +239,7 @@ async function pickFile(file, li) {
         }
         const sub = await getJson(url);
         loadSubtitleText(sub.text, sub.ext, sub.name);
+        nextSubs.picked({ source: file.source, dir: openDir, path: file.path, name: file.name });
         tidyAfterPick();
     } catch (err) {
         el.filesStatus.textContent = "error: " + err.message;
@@ -260,6 +265,7 @@ function showZipEntries(file, li, entries) {
             try {
                 const s = await getJson(api("file", file.source, { path: file.path, entry }));
                 loadSubtitleText(s.text, s.ext, s.name);
+                nextSubs.picked({ source: file.source, path: file.path, entry, name: entry });
                 tidyAfterPick();
             } catch (err) {
                 el.filesStatus.textContent = "error: " + err.message;

@@ -705,6 +705,7 @@ export default {
         "play the next one by itself": "включать следующую автоматически",
         "next episode…": "следующая серия…",
         "that was the last episode you opened": "это была последняя открытая вами серия",
+        "subtitles for this episode: {name}": "субтитры для этой серии: {name}",
         "on this page": "на этой странице",
         "shows this": "показывает это",
         "closes it": "закрывает",
