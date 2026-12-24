@@ -5,6 +5,7 @@
 //   POST   /api/torrent   {magnet} | {url of a .torrent} | the .torrent itself  -> its video files
 //   GET    /api/torrent                                -> the torrents akko kept (for the list / delete)
 //   GET    /api/torrent/:hash                          -> speed, peers, how much of each episode is here
+//   GET    /api/torrent/:hash/files                    -> its episodes, starting it again if it was stopped
 //   GET    /api/torrent/:hash/:index/:name             -> the episode itself (Range requests, for seeking)
 //   GET    /api/torrent/:hash/subs/:index              -> the subtitle tracks inside a finished .mkv (server/mkv-subs.js)
 //   GET    /api/torrent/:hash/subs/:index/:n           -> one of them, as {text, ext}
@@ -213,6 +214,11 @@ router.get('/:hash', async (req, res) => {
         down: Math.round(t.downloadSpeed), up: Math.round(t.uploadSpeed),
         files: t.ready ? videos(t) : [],
     });
+});
+
+router.get('/:hash/files', async (req, res) => {
+    if (!validHash(req.params.hash)) return res.status(400).json({ error: 'bad torrent' });
+    try { res.json({ files: videos(await open(req.params.hash)) }); } catch (err) { fail(res, err); }
 });
 
 async function finishedMkv(req) {

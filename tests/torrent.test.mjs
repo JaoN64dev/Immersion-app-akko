@@ -91,6 +91,11 @@ test('stop keeps the file; delete removes it and forgets the torrent', { timeout
     assert.equal((await (await fetch(`${base}/${seed.infoHash}`)).json()).running, false);
     assert.ok(fs.existsSync(file), 'stopping keeps what was downloaded');
 
+    const again = await (await fetch(`${base}/${seed.infoHash}/files`)).json();
+    assert.deepEqual(again.files.map((f) => f.name), ['wagahai.webm'], 'a stopped torrent still gives its episodes');
+    assert.equal((await fetch(`${base}/not-a-hash/files`)).status, 400);
+    assert.equal((await fetch(`${base}/${'0'.repeat(40)}/files`)).status, 404);
+
     const r = await fetch(`${base}/${seed.infoHash}`, { method: 'DELETE' });
     assert.equal(r.status, 200);
     assert.equal(fs.existsSync(file), false);
