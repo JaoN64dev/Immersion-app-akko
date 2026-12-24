@@ -3,6 +3,32 @@
 // files: its episodes in watching order ({index, name}). The one watched last, or the one after it
 // when that one was finished; the first episode when none of them was watched yet.
 
+import { episodeOf, seasonFromFile } from "../core/utils.js";
+
+const EXTRA_FOLDER = /^(nc|ncop|nced|extras?|bonus|menus?|creditless|trailers?)$/i;
+const EXTRA_NAME = /^\s*(op|ed)\b|\b(ncop|nced|creditless|trailer|pv\d*|menu)\b/i;
+const SPECIAL = /\b(ova|oad|ona|specials?|movie)\b/i;
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+function placeOf(file) {
+    const folders = String(file.path || "").split(/[\\/]/).slice(1, -1);
+    const name = file.name.replace(/\[[^\]]*\]|\([^)]*\)/g, " ");
+    const season = seasonFromFile(file.name) ?? [...folders].reverse().map(seasonFromFile).find((s) => s !== null) ?? 1;
+    return {
+        extra: Number(EXTRA_NAME.test(name) || folders.some((f) => EXTRA_FOLDER.test(f.trim()))),
+        season,
+        special: Number(SPECIAL.test(name) || folders.some((f) => /^(specials?|ovas?)$/i.test(f.trim()))),
+        folder: folders.join("/"),
+        episode: episodeOf(file.name) ?? 1e9,
+    };
+}
+
+export function watchingOrder(files) {
+    return files.map((file) => ({ file, at: placeOf(file) })).sort(({ file: a, at: x }, { file: b, at: y }) =>
+        x.extra - y.extra || x.season - y.season || x.special - y.special || natural(x.folder, y.folder)
+        || x.episode - y.episode || natural(a.path || a.name, b.path || b.name)).map(({ file }) => file);
+}
+
 const LINK = /^\/api\/torrent\/([a-f0-9]{40})\/(\d+)\//;
 export const FINISHED = 0.9;            // watched this far: the episode counts as seen
 

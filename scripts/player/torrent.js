@@ -21,11 +21,11 @@
 // episode isn't read into the page for them.
 
 import { $, el } from "../core/dom.js";
-import { postJson, getJson, store, episodeOf } from "../core/utils.js";
+import { postJson, getJson, store } from "../core/utils.js";
 import { t } from "../i18n.js";
 import { KEY as PROGRESS_KEY } from "../progress.js";
 import * as playlist from "./playlist.js";
-import { pickEpisode } from "./torrent-episodes.js";
+import { pickEpisode, watchingOrder } from "./torrent-episodes.js";
 import * as dualAudio from "./dual-audio.js";
 import { learningEnglish } from "../core/target.js";
 
@@ -49,10 +49,6 @@ let open = () => {};          // video.js openUrl, given in init
 
 const mb = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB/s` : `${Math.round(b / 1e3)} KB/s`);
 const say = (text) => { if (ui.status) ui.status.textContent = text; };
-
-// watching order: the episode number in the name, then the name (the same as the episode bar)
-const watchingOrder = (list) => [...list].sort((a, b) =>
-    (episodeOf(a.name) ?? 1e9) - (episodeOf(b.name) ?? 1e9) || (a.path || a.name).localeCompare(b.path || b.name, undefined, { numeric: true }));
 
 // the torrent's episodes as entries of the episode bar (each one opens its own link)
 const entries = (hash) => files.map((f) => ({ name: f.name, index: f.index, open: () => open(linkFor(hash, f)) }));
@@ -101,11 +97,15 @@ export async function attach(url) {
     show(hash);
     if (!audioFor || audioFor.link !== url) probeAudio(url);
     if (!files.length) {
-        try { const s = await getJson(`/api/torrent/${hash}`); if (s.files) files = watchingOrder(s.files); } catch { /* single episode then */ }
+        try {
+            const s = await getJson(`/api/torrent/${hash}/files`);
+            if (current !== hash) return;
+            files = watchingOrder(s.files);
+        } catch { /* single episode then */ }
     }
     if (files.length > 1 && playlist.tag() !== hash) {
         const f = files.find((x) => x.index === indexOf(url));
-        playlist.set(entries(hash), { tag: hash, start: f && f.name, play: false });
+        playlist.set(entries(hash), { tag: hash, start: f && f.name, play: false, ordered: true });
     }
 }
 
@@ -119,7 +119,7 @@ async function start(request) {
         files = watchingOrder(r.files);
         current = r.hash;
         const first = pickEpisode(Object.values(store.get(PROGRESS_KEY, {})), r.hash, files);
-        if (files.length > 1) playlist.set(entries(r.hash), { tag: r.hash, start: first.name });
+        if (files.length > 1) playlist.set(entries(r.hash), { tag: r.hash, start: first.name, ordered: true });
         else { playlist.set([]); open(linkFor(r.hash, first)); }
     } catch (err) {
         say(t("couldn't open the torrent: ") + err.message);

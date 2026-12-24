@@ -33,8 +33,10 @@ const order = (a, b) => (episodeOf(a.name) ?? 1e9) - (episodeOf(b.name) ?? 1e9) 
 
 // list: Files, or entries {name, open()}; start: the name of the episode to begin with;
 // play: false when that episode is already playing (a torrent reopened from "continue watching")
-export function set(list, { tag = null, start = null, play = true } = {}) {
-    files = list.filter((f) => VIDEO.test(f.name) || (f.type || "").startsWith("video/")).sort(order);
+// ordered: the list is in watching order already (a torrent's seasons and extras)
+export function set(list, { tag = null, start = null, play = true, ordered = false } = {}) {
+    files = list.filter((f) => VIDEO.test(f.name) || (f.type || "").startsWith("video/"));
+    if (!ordered) files.sort(order);
     owner = files.length ? tag : null;
     at = -1;
     ui.bar.hidden = files.length < 2;
