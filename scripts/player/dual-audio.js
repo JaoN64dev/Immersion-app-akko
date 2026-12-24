@@ -32,6 +32,8 @@ export const audio = new Audio();
 let ffmpeg = null;
 let busy = false;
 let file = null;
+let fetchFile = null;
+let readSubtitle = null;
 let tracks = [];
 let job = 0;               // bumps on every new file so stale work is ignored
 let active = false;        // true while the extracted track is playing
@@ -107,8 +109,16 @@ const subListeners = [];
 export const onSubtitleTracks = (fn) => subListeners.push(fn);
 const tellSubs = (subs) => subListeners.forEach((fn) => { try { fn(subs); } catch (err) { console.warn(err); } });
 
+export function offerSubtitles(subs, read) {
+    readSubtitle = read;
+    tellSubs(subs);
+}
+
+export function fileOnDemand(get) { fetchFile = get; }
+
 // Copy subtitle track n out of the open file -> {text, ext}
 export async function extractSubtitle(n, codec) {
+    if (readSubtitle) return readSubtitle(n);
     if (!file) throw new Error("no video file is open");
     if (busy) throw new Error("still working on an audio track, try again in a moment");
     const keepAss = codec === "ass" || codec === "ssa";
@@ -124,6 +134,13 @@ export async function extractSubtitle(n, codec) {
 // For "subtitles from audio" on the watch page: phase 4. Needs a local file opened via openFile
 // (remote URLs can't be read by ffmpeg.wasm).
 export async function extractAudioWav(onProgress) {
+    if (!file && fetchFile) {
+        const myJob = job;
+        const whole = await fetchFile();
+        if (myJob !== job) throw new Error("another video was opened");
+        file = whole;
+        tracks = [];
+    }
     if (!file) throw new Error("open a video file from this computer first (a video from a link can't be read here)");
     if (busy) throw new Error("still working on a track, try again in a moment");
     const ff = await getFFmpeg();
@@ -352,6 +369,8 @@ export function reset() {
     extracted.clear();
     tracks = [];
     file = null;
+    fetchFile = null;
+    readSubtitle = null;
     nativeFirst = null;
     ui.bar.hidden = true;
     say("");

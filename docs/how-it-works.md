@@ -176,7 +176,7 @@ JMdict and KANJIDIC2 can be replaced while the app runs, from **Settings → Dic
 
 ## Subtitles inside the video file
 
-`scripts/player/file-subs.js`: when a local video is opened, `player/dual-audio.js` already asks ffmpeg.wasm for the file's streams; the subtitle ones are passed on (`onSubtitleTracks`). Text formats (srt, ass, vtt…) are listed in a bar on the Watch page; picture formats (PGS, DVD) can't be read as text and are left out. `extractSubtitle()` copies one track out (ass kept as ass, the rest turned into srt) and it's loaded like a subtitle file, as the main or 2nd subtitles. If no subtitles are loaded yet, a track in the language you're learning is used right away (skipping "Signs & Songs" tracks).
+`scripts/player/file-subs.js`: when a local video is opened, `player/dual-audio.js` already asks ffmpeg.wasm for the file's streams; the subtitle ones are passed on (`onSubtitleTracks`). Text formats (srt, ass, vtt…) are listed in a bar on the Watch page; picture formats (PGS, DVD) can't be read as text and are left out. `extractSubtitle()` copies one track out (ass kept as ass, the rest turned into srt) and it's loaded like a subtitle file, as the main or 2nd subtitles. If no subtitles are loaded yet, a track in the language you're learning is used right away (skipping "Signs & Songs" tracks). A finished torrent episode isn't read into the page for this: `server/mkv-subs.js` lists the tracks of an .mkv and copies one out on the server, reading the file in small pieces.
 
 ## Listening exercises and speech
 
