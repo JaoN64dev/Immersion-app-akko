@@ -58,7 +58,7 @@ export function clearSubs() {
     state.subRestored = false;
     state.activeIdx = -1;
     pauseAt = null;
-    setOffset(0);
+    setOffset(0, { save: false });
     renderTranscript();
     renderStats();
     updateNowPlaying();
@@ -77,10 +77,10 @@ async function tokenizeCues(cues) {
 
 // ---------- delay ----------
 
-export function setOffset(v) {
+export function setOffset(v, { save = true } = {}) {
     state.offset = Math.round(v * 10) / 10;
     showDelay(el.offsetValue, state.offset);
-    progress.update({ offset: state.offset });
+    if (save) progress.update({ offset: state.offset });
     forceRedraw();
 }
 
