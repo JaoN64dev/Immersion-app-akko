@@ -10,7 +10,11 @@
 //   GET    /api/torrent/:hash/subs/:index              -> the subtitle tracks inside a finished .mkv (server/mkv-subs.js)
 //   GET    /api/torrent/:hash/subs/:index/:n           -> one of them, as {text, ext}
 //   POST   /api/torrent/:hash/stop                     -> stop sharing it (the files stay)
+//   POST   /api/torrent/:hash/free  {paths}            -> delete some of its episodes, the rest stays (server/torrent-files.js)
 //   DELETE /api/torrent/:hash                          -> stop and delete its files
+//
+// All of this runs in a process of its own (server/torrent-process.js), so downloading and checking
+// files can't hold up the window or the rest of the server.
 //
 // Downloaded episodes stay in <data>/torrents, so the features that need the whole file (subtitles
 // from audio, the Japanese audio track) can use them afterwards. A torrent shares pieces with
@@ -20,15 +24,13 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const { DATA, readJson, writeJson } = require('./paths');
+const { readJson, writeJson } = require('./paths');
 const mkvSubs = require('./mkv-subs');
+const { DIR, INDEX, VIDEO, kept, layoutOf, free } = require('./torrent-files');
 
-const DIR = path.join(DATA, 'torrents');
-const INDEX = path.join(DIR, 'index.json');
 const UPLOAD_LIMIT = 100 * 1024;          // bytes per second shared with others while one plays
 const IDLE_MS = 5 * 60e3;                 // nothing streamed or asked for this long: stop sharing
 const READY_MS = 90e3;                    // how long to wait for the torrent's info from its peers
-const VIDEO = /\.(mkv|mp4|m4v|webm|mov|avi|ts)$/i;
 const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm', mkv: 'video/webm', avi: 'video/x-msvideo', ts: 'video/mp2t' };
 // (an .mkv goes out as webm: browsers play Matroska through their WebM reader, but refuse the
 //  video/x-matroska type outright)
@@ -114,14 +116,13 @@ function infoHashOf(bytes) {
     return null;
 }
 
-// What to give webtorrent for a torrent akko kept: its magnet, or the .torrent saved next to it
+// What to give webtorrent for a torrent akko kept: the .torrent saved next to it, or its magnet
 function sourceOf(hash) {
     const entry = readIndex()[hash] || {};
-    if (entry.magnet) return entry.magnet;
     if (entry.torrentFile) {
         try { return fs.readFileSync(path.join(DIR, entry.torrentFile)); } catch { /* deleted by hand */ }
     }
-    return null;
+    return entry.magnet || null;
 }
 
 // The running torrent for a magnet link, a .torrent file's bytes, or the hash of one akko kept —
@@ -141,13 +142,11 @@ async function open(from) {
     hash = torrent.infoHash;
     await stopOthers(hash);
     const index = readIndex();
-    if (!index[hash]) {
-        const entry = { name: torrent.name, added: Date.now() };
-        if (Buffer.isBuffer(source)) {
-            entry.torrentFile = `${hash}.torrent`;
-            fs.writeFileSync(path.join(DIR, entry.torrentFile), source);
-        } else entry.magnet = source;
-        index[hash] = entry;
+    const entry = index[hash] ||= { name: torrent.name, added: Date.now(), ...(Buffer.isBuffer(source) ? {} : { magnet: source }) };
+    if (!entry.torrentFile || !entry.layout) {
+        entry.torrentFile = `${hash}.torrent`;
+        entry.layout = layoutOf(torrent);
+        fs.writeFileSync(path.join(DIR, entry.torrentFile), Buffer.isBuffer(source) ? source : torrent.torrentFile);
         writeIndex(index);
     }
     touch();
@@ -198,10 +197,7 @@ router.post('/', express.raw({ type: ['application/x-bittorrent', 'application/o
     } catch (err) { fail(res, err); }
 });
 
-router.get('/', (req, res) => {
-    res.json(Object.entries(readIndex()).map(([hash, t]) => ({ hash, name: t.name, added: t.added }))
-        .sort((a, b) => b.added - a.added));
-});
+router.get('/', (req, res) => res.json(kept()));
 
 router.get('/:hash', async (req, res) => {
     if (!validHash(req.params.hash)) return res.status(400).json({ error: 'bad torrent' });
@@ -275,6 +271,22 @@ router.post('/:hash/stop', async (req, res) => {
     const t = await c.get(req.params.hash);
     if (t) t.destroy({ destroyStore: false });
     res.json({ ok: true });
+});
+
+router.post('/:hash/free', express.json(), async (req, res) => {
+    const { hash } = req.params;
+    if (!validHash(hash)) return res.status(400).json({ error: 'bad torrent' });
+    const paths = Array.isArray(req.body && req.body.paths) ? req.body.paths : [];
+    try {
+        const c = await client();
+        if (!(readIndex()[hash] || {}).layout) {
+            if (c.torrents.some((t) => t.infoHash !== hash)) throw Object.assign(new Error('close the episode that is playing first'), { status: 409 });
+            await open(hash);
+        }
+        const t = await c.get(hash);
+        if (t) await new Promise((r) => t.destroy({ destroyStore: false }, r));
+        res.json({ freed: await free(readIndex()[hash].layout, paths) });
+    } catch (err) { fail(res, err); }
 });
 
 router.delete('/:hash', async (req, res) => {

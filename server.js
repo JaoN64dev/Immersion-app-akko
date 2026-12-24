@@ -58,7 +58,7 @@ app.use(guard);
 // ---------- API ----------
 app.use('/api/subs', subtitles.router);
 app.use('/api/asr', require('./server/asr').router);
-app.use('/api/torrent', require('./server/torrent').router);     // magnet links -> the player (server/torrent.js)
+app.use('/api/torrent', require('./server/torrent-process').router);     // magnet links -> the player (server/torrent.js, in its own process)
 app.use('/api/assistant', require('./server/assistant').router); // a sentence explained by a local model (Ollama)
 app.use('/api/dictionaries', dictionaries.router);
 app.use('/api', dictionary.router);

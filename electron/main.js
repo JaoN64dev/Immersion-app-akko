@@ -417,8 +417,13 @@ async function installUpdate(latest) {
   if (response === 0) autoUpdater.quitAndInstall(true, true);       // quietly, then start akko again
 }
 
-// VOICEVOX's engine, if akko started it, stops with akko (server/voicevox.js)
-app.on('will-quit', () => { try { require('../server/voicevox').stop(); } catch { /* server never loaded */ } });
+// VOICEVOX's engine, if akko started it, and the download process stop with akko
+// (server/voicevox.js, server/torrent-process.js)
+app.on('will-quit', () => {
+  for (const part of ['../server/voicevox', '../server/torrent-process']) {
+    try { require(part).stop(); } catch { /* server never loaded */ }
+  }
+});
 
 // Without a tray icon, closing the last window ends everything (except on macOS, as usual there).
 // With one (browser mode), the server keeps running until "Quit akko".
