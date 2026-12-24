@@ -130,6 +130,8 @@ async function start(request) {
 export const openLink = (link) => start(() => postJson("/api/torrent",
     isMagnet(link) ? { magnet: link.trim() } : { url: link.trim() }));
 
+export const openSeries = (hash) => start(async () => ({ hash, files: (await getJson(`/api/torrent/${hash}/files`)).files }));
+
 // A .torrent file picked or dropped
 export const openTorrentFile = (file) => start(async () => {
     const res = await fetch("/api/torrent", { method: "POST", headers: { "Content-Type": "application/x-bittorrent" }, body: file });

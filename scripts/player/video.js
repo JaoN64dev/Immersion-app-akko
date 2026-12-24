@@ -9,6 +9,7 @@ import * as progress from "../progress.js";
 import { setPresence, tickPresence } from "../core/presence.js";
 import * as playlist from "./playlist.js";
 import * as torrent from "./torrent.js";
+import { FINISHED } from "./torrent-episodes.js";
 
 const HLS_JS = "https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.20/hls.min.js";
 let hls = null;
@@ -76,7 +77,10 @@ function updatePresence(paused, throttled = false) {
 
 // For "continue watching": reopen a link, or ask for the local file again
 export function reopen(rec) {
-    if (rec.url) {
+    const series = torrent.hashOf(rec.url);
+    if (series && rec.duration > 0 && rec.time / rec.duration >= FINISHED) {
+        torrent.openSeries(series);
+    } else if (rec.url) {
         el.videoUrl.value = rec.url;
         openUrl(rec.url);
     } else {

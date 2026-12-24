@@ -7,6 +7,7 @@ import { store, escapeHtml, timeFormatter, episodeOf } from "./core/utils.js";
 import { pctLevel } from "./words/status.js";
 import { loadSubtitleText, setOffset } from "./player/cues.js";
 import { reopen } from "./player/video.js";
+import { hashOf } from "./player/torrent.js";
 import * as subs2 from "./player/subs2.js";
 import { keyFor, understood } from "./core/target.js";
 
@@ -43,6 +44,9 @@ export function update(fields) {
     Object.assign(all[current], fields, { updated: Date.now() });
     persist();
 }
+
+export const currentKey = () => current;
+export const offsetOf = (key) => (all[key] && all[key].offset) || 0;
 
 export function saveSub(sub) {
     if (!current || !sub) return;
@@ -107,15 +111,26 @@ export function open(key, info) {
 
 // ---------- continue watching ----------
 
+function onePerSeries(recs) {
+    const seen = new Set();
+    return recs.filter((r) => {
+        const series = hashOf(r.url);
+        if (!series) return true;
+        if (seen.has(series)) return false;
+        seen.add(series);
+        return true;
+    });
+}
+
 function renderRow() {
-    const recs = recent().slice(0, 8);
+    const recs = onePerSeries(recent()).slice(0, 8);
     row.hidden = !recs.length;
     list.innerHTML = recs.map((r) => {
         const a = r.anime;
         const title = a ? (a.title.native || a.title.romaji) : r.videoName;
         const ep = episodeOf(r.videoName || "");
         const pct = r.duration ? Math.min(100, (r.time / r.duration) * 100) : 0;
-        const when = pct > 90 ? "✓ finished" : timeFormatter(r.time) + (r.duration ? " / " + timeFormatter(r.duration) : "");
+        const when = pct >= 90 ? (hashOf(r.url) ? "✓ finished · next ⏭" : "✓ finished") : timeFormatter(r.time) + (r.duration ? " / " + timeFormatter(r.duration) : "");
         return `<div class="resume-card${r.key === current ? " current" : ""}" data-key="${escapeHtml(r.key)}" title="${escapeHtml(r.videoName)}">
             ${a ? `<img src="${escapeHtml(a.coverImage.large)}" alt="">` : `<div class="noimg">▶</div>`}
             <div class="info">
@@ -134,9 +149,12 @@ function onCardClick(e) {
     const rec = card && all[card.dataset.key];
     if (!rec) return;
     if (e.target.closest(".forget")) {
-        delete all[rec.key];
-        dropSub(rec.key);
-        if (current === rec.key) current = null;
+        const series = hashOf(rec.url);
+        for (const r of series ? recent().filter((x) => hashOf(x.url) === series) : [rec]) {
+            delete all[r.key];
+            dropSub(r.key);
+            if (current === r.key) current = null;
+        }
         persist();
         renderRow();
         return;
