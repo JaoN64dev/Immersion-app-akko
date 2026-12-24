@@ -737,7 +737,20 @@ async function jishoLookup(q) {
 
 const router = express.Router();
 
-router.post('/tokenize', express.json({ limit: '5mb' }), (req, res) => {
+const BREATH_MS = 12;
+async function inTurns(lines, work) {
+  const out = [];
+  let since = performance.now();
+  for (const line of lines) {
+    out.push(work(String(line)));
+    if (performance.now() - since < BREATH_MS) continue;
+    await new Promise((done) => setImmediate(done));
+    since = performance.now();
+  }
+  return out;
+}
+
+router.post('/tokenize', express.json({ limit: '5mb' }), async (req, res) => {
   const lines = Array.isArray(req.body.lines) ? req.body.lines : [];
   // Korean, Chinese and every other dictionary-first language (server/multilingual.js). No waiting:
   // with no dictionary installed a line still splits, and the dictionary only improves it.
@@ -748,10 +761,10 @@ router.post('/tokenize', express.json({ limit: '5mb' }), (req, res) => {
   // English (server/english.js) needs the dictionary, for its list of words
   if (req.body.lang === 'en') {
     if (!ready.dict) return res.status(503).json({ error: ready.error || 'dictionary still loading' });
-    return res.json({ tokens: lines.map((l) => english.tokenize(String(l), dict)) });
+    return res.json({ tokens: await inTurns(lines, (l) => english.tokenize(l, dict)) });
   }
   if (!ready.tokenizer) return res.status(503).json({ error: ready.error || 'tokenizer still loading' });
-  res.json({ tokens: lines.map((l) => tokenize(String(l))) });
+  res.json({ tokens: await inTurns(lines, tokenize) });
 });
 
 router.get('/dict', asyncRoute(async (req, res) => {
