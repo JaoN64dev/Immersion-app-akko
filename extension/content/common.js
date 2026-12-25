@@ -510,6 +510,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 indexLines(part);
                 if (part.includes(shown)) render(true);
                 redrawRows(part);
+                markTranscript(true);
             }
             renderPct();
         }
@@ -573,7 +574,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             }
             ui.side.querySelector(".ones").textContent = onesText();
         }
-        function markTranscript(scroll = false) {
+        function markTranscript(scroll = false, again = true) {
             const row = rows[shown];
             if (ui.side.hidden || !row || (row === nowRow && !scroll)) return;
             if (nowRow) nowRow.classList.remove("now");
@@ -584,7 +585,9 @@ rt {font-size: .5em; color: #f0f0f0;}
             const list = row.parentElement;
             const by = row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
             const near = Math.abs(by) < list.clientHeight && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-            list.scrollBy({ top: by, behavior: near && !scroll ? "smooth" : "instant" });
+            const smooth = near && !scroll;
+            list.scrollBy({ top: by, behavior: smooth ? "smooth" : "instant" });
+            if (!smooth && again) requestAnimationFrame(() => { if (row === nowRow) markTranscript(true, false); });
         }
         function showTranscript(on) {
             ui.side.hidden = !on;
