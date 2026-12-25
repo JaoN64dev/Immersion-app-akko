@@ -131,13 +131,29 @@
         }
         return send.apply(this, args);
     };
+    async function readSubs(res) {
+        const reader = res.body.getReader();
+        const parts = [];
+        let size = 0, checked = false;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (value) { parts.push(value); size += value.byteLength; }
+            if (!checked && (done || size >= 64)) {
+                checked = true;
+                if (!isSubs(head(await new Blob(parts).arrayBuffer()))) { reader.cancel().catch(() => {}); return null; }
+            }
+            if (size > 5e6) { reader.cancel().catch(() => {}); return null; }
+            if (done) return new Blob(parts).arrayBuffer();
+        }
+    }
     const realFetch = window.fetch;
     window.fetch = async function (input, init) {
         const res = await realFetch.call(this, input, init);
         try {
             const url = typeof input === "string" ? input : input && input.url;
             const size = Number(res.headers.get("content-length") || 0);
-            if (url && FILES.test(url) && (!size || size < 5e6)) res.clone().arrayBuffer().then((b) => caught(url, b), () => {});
+            const media = /^(video|audio)\//.test(res.headers.get("content-type") || "");
+            if (url && FILES.test(url) && !media && size < 5e6) readSubs(res.clone()).then((b) => b && caught(url, b), () => {});
         } catch { /* not ours to break */ }
         return res;
     };
