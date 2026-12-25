@@ -900,7 +900,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             const v = site.video();
             const since = byTab("recordable") ? tabHeardSince : ear ? ear.since : 0;
             if (!v || !prefs.readySound || !since) return null;
-            const from = c.start + delay - 0.1, to = c.end + delay + 0.15;
+            const from = c.start + delay - (byTab("recordable") ? 0.1 : 0.2), to = c.end + delay + 0.15;
             times.sample(v);
             let got = times.cover(from, to, since);
             if (!got.ranges.length) return null;
