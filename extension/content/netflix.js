@@ -108,6 +108,7 @@
     }
 
     let starting = false;
+    let seenId = null, seenSince = 0;
     let lastLearn = A.learning().join();
     async function start() {
         const id = movieIdNow();
@@ -116,13 +117,17 @@
         if (!watchSince) watchSince = Date.now();
         const v = video();
         if (!A.prefs().on.netflix || !v) { if (ov) cleanup(); return; }
-        if (ov && state.movieId === id) return;
+        if (id !== seenId) { seenId = id; seenSince = Date.now(); }
+        if (ov && state.movieId === id && !(state.guessed && byMovie.has(id))) return;
         if (starting) return;
-        if (!byMovie.has(id) && !(v.duration > 0)) return;        // its length tells the lists apart: wait for it
+        if (!byMovie.has(id)) {
+            window.postMessage({ source: "akko-companion-ask", type: "nf-tracks", movieId: id }, "*");
+            if (Date.now() - seenSince < 1500) return;
+            if (!(v.duration > 0)) return;                        // its length tells the lists apart: wait for it
+        }
         tracks = byMovie.get(id) || guessTracks(v.duration);
         if (!pick(tracks) && pick(caughtFor(id))) tracks = caughtFor(id);
         if (!tracks.length) {
-            window.postMessage({ source: "akko-companion-ask", type: "nf-tracks", movieId: id }, "*");
             hint(`no subtitle list from Netflix yet: turn on ${names()} subtitles in Netflix's subtitle menu`);
             return;
         }
@@ -151,6 +156,7 @@
         cleanup();
         state.movieId = id;
         state.lang = lang;
+        state.guessed = !byMovie.has(id);
         const container = v.closest(".watch-video") || v.parentElement;
         ov = A.overlay(container, site);
         hideNative(true);
