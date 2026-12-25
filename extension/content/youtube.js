@@ -135,20 +135,24 @@
     }
 
     async function useTrack(t) {
+        const mine = ov;
         state.main = t;
         ov.setTracks(state.tracks.filter(isLang(state.lang)).map((x) => ({ id: idOf(x), label: labelOf(x) })), idOf(t));
         try {
             const cues = await load(t.lang, t.kind);
-            if (!ov || state.main !== t) return;
+            if (ov !== mine || state.main !== t) return;
             ov.setCues(cues, `${labelOf(t)}: ${cues.length} lines`);
             if (!cues.length) ov.toast("these subtitles are empty", true);
         } catch (err) {
-            ov && ov.toast(err.message, true);
+            if (ov === mine) ov.toast(err.message, true);
         }
     }
 
     async function useTranslation(id) {
         if (!ov) return;
+        const mine = ov;
+        const asked = state.asked = {};
+        const current = () => ov === mine && state.asked === asked;
         ov.setTranslations(translationChoices(), id);
         if (!id) { ov.setTranslation([]); return; }
         try {
@@ -159,9 +163,9 @@
             } else {
                 cues = await load(state.main.lang, state.main.kind, id.slice(3));
             }
-            if (ov) ov.setTranslation(cues);
+            if (current()) ov.setTranslation(cues);
         } catch (err) {
-            ov && ov.toast(`translation: ${err.message}`, true);
+            if (current()) ov.toast(`translation: ${err.message}`, true);
         }
     }
 

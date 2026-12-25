@@ -22,6 +22,7 @@
         if (!/\/api\/timedtext/.test(url) || !text) return;
         const key = keyOf(url);
         got.set(key, text);
+        signed.set(key.split("|")[0], url);
         window.postMessage({ source: TAG, type: "subs", key, text }, "*");
     };
 
@@ -89,8 +90,8 @@
                 if (kind) u.searchParams.set("kind", kind); else u.searchParams.delete("kind");
                 if (tlang) u.searchParams.set("tlang", tlang); else u.searchParams.delete("tlang");
                 u.searchParams.set("fmt", "json3");
-                realFetch(u.href, { credentials: "include" }).then((r) => r.text()).then((t) => {
-                    if (t) keep(u.href, t); else pick(p, lang, kind, tlang, key);
+                realFetch(u.href, { credentials: "include" }).then((r) => (r.ok ? r.text() : "")).then((t) => {
+                    if (/^\s*\{/.test(t)) keep(u.href, t); else pick(p, lang, kind, tlang, key);
                 }, () => pick(p, lang, kind, tlang, key));
                 return;
             }
