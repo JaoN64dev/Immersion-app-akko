@@ -335,6 +335,9 @@ main button, .btn {
   white-space: nowrap;
 }
 main button:hover, .btn:hover {background: var(--extra3);}
+@media only screen and (max-width: 600px) {
+  main .row button, main .row .btn, main .backup-actions button, main .backup-actions .btn, #make-subs-from-audio {white-space: normal;}
+}
 main button:disabled {opacity: .6; cursor: default;}
 main input[type=search], main input[type=url], main select {
   font: inherit;
