@@ -85,20 +85,26 @@
     }
 
     async function useTrack(t) {
+        const mine = ov;
         state.main = t;
         ov.setTracks(tracks.filter(isMain).map((x) => ({ id: x.url, label: x.label })), t.url);
         try {
             const cues = await loadTrack(t);
-            if (ov && state.main === t) ov.setCues(cues, `${t.label}: ${cues.length} lines`);
-        } catch (err) { ov && ov.toast(err.message, true); }
+            if (ov === mine && state.main === t) ov.setCues(cues, `${t.label}: ${cues.length} lines`);
+        } catch (err) { if (ov === mine) ov.toast(err.message, true); }
     }
 
     async function useTranslation(url) {
         const others = tracks.filter((t) => !isMain(t)).map((t) => ({ id: t.url, label: t.label }));
+        const mine = ov;
+        const current = () => ov === mine && state.translation === url;
         state.translation = url;
         ov.setTranslations(others, url);
         if (!url) { ov.setTranslation([]); return; }
-        try { ov.setTranslation(await loadTrack(tracks.find((t) => t.url === url))); } catch (err) { ov && ov.toast(`translation: ${err.message}`, true); }
+        try {
+            const cues = await loadTrack(tracks.find((t) => t.url === url));
+            if (current()) ov.setTranslation(cues);
+        } catch (err) { if (current()) ov.toast(`translation: ${err.message}`, true); }
     }
 
     let starting = false;
@@ -148,11 +154,11 @@
         const container = v.closest(".watch-video") || v.parentElement;
         ov = A.overlay(container, site);
         hideNative(true);
-        await useTrack(ja.find((t) => !/\[CC\]/.test(t.label)) || ja[0]);
+        const main = useTrack(ja.find((t) => !/\[CC\]/.test(t.label)) || ja[0]);
         const want = A.prefs().translateTo || "en";
         const tr = A.prefs().translation === "off" ? null
             : tracks.find((t) => !isMain(t) && t.lang.startsWith(want)) || tracks.find((t) => !isMain(t) && t.lang.startsWith("en")) || tracks.find((t) => !isMain(t) && t.cues);
-        await useTranslation(tr ? tr.url : "");
+        await Promise.all([main, useTranslation(tr ? tr.url : "")]);
     }
 
     // ---------- the backup way: subtitle files caught as Netflix's player downloads them ----------
@@ -210,5 +216,6 @@
         onTranslation: (url) => useTranslation(url),
     };
 
+    if (window.navigation) navigation.addEventListener("currententrychange", () => start());
     setInterval(start, 2000);
 })();
