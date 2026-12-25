@@ -7,6 +7,7 @@ import { store, escapeHtml, timeFormatter, episodeOf } from "./core/utils.js";
 import { pctLevel } from "./words/status.js";
 import { loadSubtitleText, setOffset } from "./player/cues.js";
 import { reopen } from "./player/video.js";
+import { withMine } from "./core/records.js";
 import { hashOf } from "./player/torrent.js";
 import * as subs2 from "./player/subs2.js";
 import { keyFor, understood } from "./core/target.js";
@@ -21,9 +22,21 @@ const row = $("#continue");
 const list = $("#continue-list");
 const note = $("#resume-note");
 
-const all = store.get(KEY, {});
+let all = store.get(KEY, {});
 let current = null;       // key of the video that's loaded
 let lastSave = 0;
+let written = null;
+let persisting = false;
+
+const raw = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+
+function catchUp() {
+    const now = raw();
+    if (now === written) return false;
+    all = withMine(store.get(KEY, {}), all, current);
+    written = now;
+    return true;
+}
 
 const recent = () => Object.values(all).sort((a, b) => b.updated - a.updated);
 const dropSub = (key) => {
@@ -31,15 +44,19 @@ const dropSub = (key) => {
 };
 
 function persist() {
+    persisting = true;
     recent().forEach((r, i) => {
         if (i >= KEEP_SUBS) dropSub(r.key);
         if (i >= KEEP) delete all[r.key];
     });
     store.set(KEY, all);
+    written = raw();
+    persisting = false;
 }
 
 // Merge fields into the current video's record (no-op when no video is loaded)
 export function update(fields) {
+    catchUp();
     if (!current || !all[current]) return;
     Object.assign(all[current], fields, { updated: Date.now() });
     persist();
@@ -77,6 +94,7 @@ function saveTime() {
 // A video was loaded: bring back its subs, delay and position, or start a new record.
 // Returns the previous record (or null).
 export function open(key, info) {
+    catchUp();
     current = key;
     const rec = all[key];
     all[key] = { key, time: 0, offset: 0, ...rec, ...info, updated: Date.now() };
@@ -122,10 +140,11 @@ function onePerSeries(recs) {
     });
 }
 
+let cards = [];
 function renderRow() {
     const recs = onePerSeries(recent()).slice(0, 8);
     row.hidden = !recs.length;
-    list.innerHTML = recs.map((r) => {
+    const html = recs.map((r) => {
         const a = r.anime;
         const title = a ? (a.title.native || a.title.romaji) : r.videoName;
         const ep = episodeOf(r.videoName || "");
@@ -141,10 +160,14 @@ function renderRow() {
             </div>
             <button class="forget" title="forget this">✕</button>
         </div>`;
-    }).join("");
+    });
+    if (html.length !== cards.length) list.innerHTML = html.join("");
+    else html.forEach((card, i) => { if (card !== cards[i]) list.children[i].outerHTML = card; });
+    cards = html;
 }
 
 function onCardClick(e) {
+    catchUp();
     const card = e.target.closest(".resume-card");
     const rec = card && all[card.dataset.key];
     if (!rec) return;
@@ -174,5 +197,8 @@ export function init() {
     el.video.addEventListener("pause", saveTime);
     el.video.addEventListener("seeked", () => { if (el.video.paused) saveTime(); });
     window.addEventListener("pagehide", saveTime);
+    const fromElsewhere = () => { if (!persisting && catchUp()) renderRow(); };
+    window.addEventListener("akko-saved", fromElsewhere);
+    window.addEventListener("storage", (e) => { if (e.key === KEY) fromElsewhere(); });
     renderRow();
 }
