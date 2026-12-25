@@ -92,6 +92,21 @@ test('an episode downloaded again counts as here again', { timeout: 60e3 }, asyn
     assert.deepEqual((await (await fetch(base)).json())[0].files.map((f) => f.index), [0, 2]);
 });
 
+test('the first or last piece of an episode is not a downloaded episode', { timeout: 60e3 }, async () => {
+    await fetch(`${base}/${hash}/stop`, { method: 'POST' });
+    const listed = async () => (await (await fetch(base)).json())[0].files.map((f) => f.index);
+    fs.writeFileSync(at(1), episode[1].subarray(0, MB));
+    assert.deepEqual(await listed(), [0, 2], 'only its start');
+    const end = Buffer.alloc(LENGTH);
+    episode[1].copy(end, LENGTH - MB, LENGTH - MB);
+    fs.writeFileSync(at(1), end);
+    assert.deepEqual(await listed(), [0, 2], 'only its end');
+    await free([]);
+    if (fs.existsSync(at(1))) assert.ok(used(1) <= 2 * MB + 65536, 'the empty space is given back');
+    const whole = await fetch(`${base}/${hash}/2/x.mkv`);
+    assert.deepEqual(Buffer.from(await whole.arrayBuffer()), episode[2]);
+});
+
 test('only episodes of that torrent can be deleted', { timeout: 60e3 }, async () => {
     fs.writeFileSync(path.join(process.env.AKKO_DATA, 'mine.mkv'), 'x');
     assert.deepEqual(await (await free(['../mine.mkv', 'Show', '..', path.join('Show', 'other.mkv')])).json(), { freed: 0 });

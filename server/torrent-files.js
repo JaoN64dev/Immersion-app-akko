@@ -30,21 +30,25 @@ function usedBy(rel) {
     try {
         const full = inside(rel);
         const s = fs.statSync(full);
-        if (!s.isFile()) return 0;
-        const used = Math.min(s.size, s.blocks * 512);
-        return used < s.size / 2 && filledSamples(full, s.size) > SAMPLES / 2 ? s.size : used;
+        return s.isFile() ? Math.round((s.size * filledSamples(full, s.size)) / SAMPLES) : 0;
     } catch { return 0; }
 }
 
-const isHere = (rel) => {
-    try { return usedBy(rel) > fs.statSync(inside(rel)).size / 2; } catch { return false; }
-};
+const edgesOnly = (pieceLength) => 2 * pieceLength + 65536;
+
+function isHere(file, pieceLength) {
+    if (!file.length) {
+        try { return usedBy(file.path) > fs.statSync(inside(file.path)).size / 2; } catch { return false; }
+    }
+    return usedBy(file.path) > Math.min(file.length / 2, Math.max(file.length / 10, edgesOnly(pieceLength)));
+}
 
 function isLeftover(file, pieceLength) {
+    if (file.length <= 4 * pieceLength) return false;
     try {
         const full = inside(file.path);
-        const s = fs.statSync(full);
-        return s.blocks * 512 <= 2 * pieceLength + 65536 && s.size > 4 * pieceLength && !filledSamples(full, s.size, pieceLength);
+        const { size } = fs.statSync(full);
+        return size <= edgesOnly(pieceLength) || (size === file.length && !filledSamples(full, size, pieceLength));
     } catch { return false; }
 }
 
@@ -59,8 +63,10 @@ function walk(rel) {
 
 function kept() {
     return Object.entries(readJson(INDEX, {})).map(([hash, t]) => {
-        const indexOf = new Map(((t.layout || {}).files || []).map((f, i) => [path.normalize(f.path), i]));
-        const files = walk(t.name || '').filter((f) => VIDEO.test(f) && isHere(f)).map((f) => ({
+        const { files: inTorrent = [], pieceLength } = t.layout || {};
+        const indexOf = new Map(inTorrent.map((f, i) => [path.normalize(f.path), i]));
+        const there = (f) => isHere(inTorrent[indexOf.get(path.normalize(f))] || { path: f }, pieceLength);
+        const files = walk(t.name || '').filter((f) => VIDEO.test(f) && there(f)).map((f) => ({
             path: f, name: path.basename(f), index: indexOf.get(path.normalize(f)) ?? null, size: usedBy(f),
         }));
         return { hash, name: t.name, added: t.added, files };
@@ -110,8 +116,8 @@ async function hollow(rel, length, ranges) {
 
 async function free(layout, paths) {
     const wanted = new Set(paths.map((p) => path.normalize(String(p))));
-    const going = layout.files.filter((f) => VIDEO.test(f.path) && wanted.has(path.normalize(f.path)) && isHere(f.path));
-    const needed = layout.files.filter((f) => VIDEO.test(f.path) && !going.includes(f) && isHere(f.path));
+    const going = layout.files.filter((f) => VIDEO.test(f.path) && wanted.has(path.normalize(f.path)) && isHere(f, layout.pieceLength));
+    const needed = layout.files.filter((f) => VIDEO.test(f.path) && !going.includes(f) && isHere(f, layout.pieceLength));
     const leftovers = layout.files.filter((f) => VIDEO.test(f.path) && !going.includes(f) && isLeftover(f, layout.pieceLength));
     for (const f of leftovers) await hollow(f.path, f.length, edges(layout, f, needed));
     let freed = 0;
