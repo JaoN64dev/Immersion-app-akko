@@ -9,6 +9,7 @@
     await A.ready;
 
     let ov = null;
+    let lastDelay = 0;
     const byMovie = new Map();         // movieId -> the subtitle tracks Netflix listed for it
     let listed = [];                   // every list, newest last: {at, id, duration, tracks}, for when
                                        // Netflix's id differs from the address
@@ -79,7 +80,7 @@
     const names = () => A.learning().map((l) => A.LANG_NAMES[l]).join(" or ");
 
     function cleanup() {
-        if (ov) { ov.destroy(); ov = null; }
+        if (ov) { lastDelay = ov.delay; ov.destroy(); ov = null; }
         hideNative(false);
         state = { movieId: null, main: null, translation: "", lang: "ja" };
     }
@@ -113,7 +114,7 @@
     async function start() {
         const id = movieIdNow();
         if (A.learning().join() !== lastLearn) { lastLearn = A.learning().join(); if (ov) cleanup(); }
-        if (!id) { watchSince = 0; if (ov) cleanup(); return; }
+        if (!id) { watchSince = 0; if (ov) cleanup(); lastDelay = 0; return; }
         if (!watchSince) watchSince = Date.now();
         const v = video();
         if (!A.prefs().on.netflix || !v) { if (ov) cleanup(); return; }
@@ -153,12 +154,13 @@
 
     async function begin(id, v, ja) {
         const lang = state.lang;
+        const delay = ov ? ov.delay : lastDelay;
         cleanup();
         state.movieId = id;
         state.lang = lang;
         state.guessed = !byMovie.has(id);
         const container = v.closest(".watch-video") || v.parentElement;
-        ov = A.overlay(container, site);
+        ov = A.overlay(container, site, delay);
         hideNative(true);
         const main = useTrack(ja.find((t) => !/\[CC\]/.test(t.label)) || ja[0]);
         const want = A.prefs().translateTo || "en";

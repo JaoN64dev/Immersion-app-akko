@@ -65,9 +65,10 @@
     let anki = { ...ANKI };
     const changed = new Set();          // callbacks when words/prefs change
 
-    const ready = chrome.storage.local.get(["words", "wordsEn", "prefs", "anki", "akkoTarget", "native"]).then((s) => {
+    const ready = chrome.storage.local.get(["words", "wordsEn", "prefs", "anki", "akkoTarget", "native", "delays"]).then((s) => {
         lists.ja = s.words || {};
         lists.en = s.wordsEn || {};
+        delays = s.delays || {};
         akkoTarget = s.akkoTarget === "en" ? "en" : "ja";
         native = s.native || "";
         prefs = { ...PREFS, ...(s.prefs || {}), on: { ...PREFS.on, ...((s.prefs || {}).on || {}) } };
@@ -83,6 +84,7 @@
             if (l === lang) differences(lists[l], after).forEach((w) => words.add(w));
             lists[l] = after;
         }
+        if (c.delays) delays = c.delays.newValue || {};
         if (c.akkoTarget) akkoTarget = c.akkoTarget.newValue === "en" ? "en" : "ja";
         if (c.native) native = c.native.newValue || "";
         if (c.anki) anki = { ...ANKI, ...(c.anki.newValue || {}) };
@@ -95,6 +97,14 @@
             if (!same) tell();
         }
     });
+
+    let delays = {};
+    const saveDelay = (key, seconds) => {
+        delays[key] = [seconds, Date.now()];
+        const kept = Object.entries(delays).sort((a, b) => b[1][1] - a[1][1]).slice(0, 300);
+        delays = Object.fromEntries(kept);
+        chrome.storage.local.set({ delays }).catch(() => {});
+    };
 
     const statusOf = (lemma) => lists[lang][lemma] || "new";
 
@@ -336,7 +346,7 @@ rt {font-size: .5em; color: #f0f0f0;}
 `;
 
     // site = {name, video(), recordable: bool, screenshot: bool, onTrack(id), onTranslation(id), title(), url(t)}
-    function overlay(container, site) {
+    function overlay(container, site, startDelay = 0) {
         lang = site.lang === "en" ? "en" : "ja";
         const host = document.createElement("div");
         host.setAttribute("data-akko", "");
@@ -360,7 +370,8 @@ rt {font-size: .5em; color: #f0f0f0;}
 
         let cues = [], cues2 = [];
         let line1 = timeline(cues), line2 = timeline(cues2);
-        let delay = 0;                   // seconds the subtitles are moved by (+ later, - earlier), for this video
+        const delayKey = site.url(0).replace(/[?&]t=\d+s?$/, "");
+        let delay = (delays[delayKey] || [startDelay])[0];                   // seconds the subtitles are moved by (+ later, - earlier), for this video
         let slowUntil = -1;              // slow replay: back to normal speed after this time
         let hiddenForShot = false;       // akko's subtitles out of the way while the tab's picture is taken
         const timeNow = (v) => v.currentTime - delay;      // the subtitles' clock
@@ -1131,10 +1142,14 @@ rt {font-size: .5em; color: #f0f0f0;}
         function setDelay(seconds) {
             delay = Math.round(seconds * 100) / 100;
             autoPausedAt = -1;
+            saveDelay(delayKey, delay);
             render(true);
-            toast(`subtitles ${delay === 0 ? "on time" : `${Math.abs(delay).toFixed(2)} s ${delay > 0 ? "later" : "earlier"}`}`);
+            sayDelay();
             const d = ui.panel.querySelector(".delay");
             if (d) d.textContent = `${delay > 0 ? "+" : ""}${delay.toFixed(2)} s`;
+        }
+        function sayDelay() {
+            toast(`subtitles ${delay === 0 ? "on time" : `${Math.abs(delay).toFixed(2)} s ${delay > 0 ? "later" : "earlier"}`}`);
         }
 
         // ----- keys: only ours, and only when not typing -----
@@ -1241,7 +1256,12 @@ rt {font-size: .5em; color: #f0f0f0;}
                 host.remove();
             },
             get host() { return host; },
+            get delay() { return delay; },
         };
+        if (delay) {
+            sayDelay();
+            if (!delays[delayKey]) saveDelay(delayKey, delay);
+        }
         return api0;
     }
 
