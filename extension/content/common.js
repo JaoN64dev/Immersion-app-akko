@@ -54,6 +54,7 @@
         bg: 65,                   // the subtitles' background, % opacity
         font: "sans",             // sans | serif | round
         mineTo: "anki",           // anki: Anki and akko | akko: only akko's mined list
+        readySound: true,
         iPlusOne: true,           // ★ on lines with exactly one word you don't know
         keepMedia: true,          // the line's audio and the picture also kept in akko (復習)
     };
@@ -257,6 +258,13 @@
             default: return "";
         }
     }
+
+    let tabHeardSince = 0;
+    const stopListening = () => {
+        if (tabHeardSince) ask({ type: "tabListenStop" }).catch(() => {});
+        tabHeardSince = 0;
+    };
+    addEventListener("pagehide", stopListening);
 
     // ---------- the overlay ----------
 
@@ -491,11 +499,12 @@ rt {font-size: .5em; color: #f0f0f0;}
             clearTimeout(timer);
             if (gone) return;
             if (!document.hidden) render();
+            const v = site.video();
+            if (v) { times.sample(v); if (!v.paused && cues.length && !recording) listenToVideo(v); }
             timer = setTimeout(tick, document.hidden ? 500 : untilNext());
         }
-        const TICK_ON = ["play", "pause", "seeked", "ratechange", "visibilitychange"];
+        const TICK_ON = ["play", "pause", "seeking", "seeked", "ratechange", "visibilitychange"];
         for (const type of TICK_ON) document.addEventListener(type, tick, true);
-        tick();
         let furigana = prefs.furigana;
         const redraw = (words) => {
             if (words) { recolour(words); return; }
@@ -868,8 +877,59 @@ rt {font-size: .5em; color: #f0f0f0;}
         // Chrome only lets an extension record a tab after its toolbar button was clicked on that tab
         const CLICK = "for the line's audio and a picture, click the akko companion button in Chrome's toolbar once on this tab";
         const needsClick = (err) => /invoked|activeTab|all_urls|permission/i.test(err.message || "");
+        const times = akkoSound.timekeeper();
+        let ear = null, earTries = 0, earAt = 0;
+        function listenToVideo(v) {
+            if (byTab("recordable") || !site.recordable || !prefs.readySound || !v.captureStream) { stopEar(); return; }
+            if ((ear && ear.v === v && ear.sound.live) || earTries >= 5 || Date.now() < earAt) return;
+            stopEar();
+            earAt = Date.now() + 2000;
+            earTries++;
+            try {
+                const stream = v.captureStream();
+                stream.getVideoTracks().forEach((t) => t.stop());
+                const track = stream.getAudioTracks()[0];
+                if (track) { ear = { v, since: Date.now(), sound: akkoSound.listen(track) }; earTries = 0; }
+            } catch { earTries = 5; }
+        }
+        function stopEar() {
+            if (ear) ear.sound.stop();
+            ear = null;
+        }
+        async function heardLine(c) {
+            const v = site.video();
+            const since = byTab("recordable") ? tabHeardSince : ear ? ear.since : 0;
+            if (!v || !prefs.readySound || !since) return null;
+            const from = c.start + delay - 0.1, to = c.end + delay + 0.15;
+            times.sample(v);
+            let got = times.cover(from, to, since);
+            if (!got.ranges.length) return null;
+            if (got.reached < to - 0.25) {
+                if (Math.abs(v.currentTime - got.reached) > 0.3) return null;
+                const wasPaused = v.paused;
+                recording = true;
+                try {
+                    v.playbackRate = 1;
+                    await v.play();
+                    const until = Date.now() + (to - v.currentTime) * 1000 + 4000;
+                    while (v.currentTime < to && !v.paused && Date.now() < until) { await wait(40); times.sample(v); }
+                    if (wasPaused) v.pause();
+                    times.sample(v);
+                } finally { recording = false; }
+                got = times.cover(from, to, since);
+                if (got.reached < to - 0.25) return null;
+            }
+            await wait(300);
+            return byTab("recordable") ? ask({ type: "tabCut", ranges: got.ranges }) : ear && ear.sound.cut(got.ranges);
+        }
         async function recordLine(c) {
-            return byTab("recordable") ? recordLineTab(c) : recordLineVideo(c);
+            const heard = await heardLine(c).catch(() => null);
+            if (heard) return heard;
+            if (!byTab("recordable")) return recordLineVideo(c);
+            stopListening();
+            const line = await recordLineTab(c);
+            if (prefs.readySound) await ask({ type: "tabListen" }).then((r) => { tabHeardSince = r.since; }, () => {});
+            return line;
         }
         async function recordLineTab(c) {
             const v = site.video();
@@ -1097,6 +1157,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 <h3>Mining</h3>
                 ${site.recordable === "tab" ? `<p class="muted">For the line's audio and a picture on cards, click the akko companion button in Chrome's toolbar once on this tab (Chrome only lets extensions record a tab after that).</p>` : ""}
                 ${check("keepmedia", prefs.keepMedia !== false, "keep the line's audio and a picture in akko too (復習 plays them)")}
+                ${check("readysound", prefs.readySound, "keep the last minute of sound ready, so a card doesn't replay the line")}
                 <label>“+ mine” sends the card to<select class="mineto"><option value="anki">Anki, and akko's mined list</option><option value="akko">only akko's mined list</option></select></label>
                 <p class="muted">${esc(note)}</p>
                 <p class="muted"><span class="synced"></span> <a class="akko-link" href="#" target="_blank" rel="noopener">open akko ↗</a></p>
@@ -1136,6 +1197,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             $p(".syncearly").onclick = () => syncNow(0);
             $p(".iplus1").onchange = (e) => savePrefs({ iPlusOne: e.target.checked });
             $p(".keepmedia").onchange = (e) => savePrefs({ keepMedia: e.target.checked });
+            $p(".readysound").onchange = (e) => { savePrefs({ readySound: e.target.checked }); if (!e.target.checked) { stopEar(); stopListening(); } };
             $p(".off").onclick = () => savePrefs({ on: { ...prefs.on, [site.name]: false } }).then(() => api0.destroy());
         }
         ui.open.addEventListener("click", () => {
@@ -1257,6 +1319,7 @@ rt {font-size: .5em; color: #f0f0f0;}
         const syncTimer = setInterval(() => sync(55e3), 60e3);
         addEventListener("pagehide", flushTime);       // leaving the page: the last seconds too
 
+        tick();
         const api0 = {
             // [{start, end, text}] in seconds
             setCues(list, label = "") {
@@ -1289,6 +1352,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             toast,
             destroy() {
                 gone = true;
+                stopEar();
                 flushTime();
                 const v = site.video();
                 if (v && slowUntil >= 0) v.playbackRate = 1;
@@ -1317,5 +1381,5 @@ rt {font-size: .5em; color: #f0f0f0;}
         return api0;
     }
 
-    window.akkoCompanion = { ready, overlay, ask, api, prefs: () => prefs, savePrefs, esc, wait, learning, langOfText, LANG_NAMES };
+    window.akkoCompanion = { ready, overlay, ask, api, prefs: () => prefs, savePrefs, esc, wait, learning, langOfText, LANG_NAMES, stopListening };
 })();

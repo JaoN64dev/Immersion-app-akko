@@ -5,11 +5,31 @@
 //   {target: "offscreen", type: "rec-start", streamId}
 //   {target: "offscreen", type: "rec-stop"}  -> {data (base64), ext}
 
+const tabStream = (streamId) => navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: streamId } }, video: false });
+
+let ear = null;
+
+function stopListening(tabId) {
+    if (!ear || (tabId !== undefined && ear.tabId !== tabId)) return;
+    ear.sound.stop();
+    ear.ctx.close().catch(() => {});
+    ear = null;
+}
+
+async function listenTo(tabId, streamId) {
+    stopListening();
+    const heard = await tabStream(streamId);
+    const out = new AudioContext();
+    out.createMediaStreamSource(heard).connect(out.destination);
+    ear = { tabId, ctx: out, sound: akkoSound.listen(heard.getAudioTracks()[0]) };
+    return { since: Date.now() };
+}
+
 let rec = null, stream = null, ctx = null, parts = [];
 
 async function start(streamId) {
     if (rec) await stop().catch(() => {});
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: streamId } }, video: false });
+    stream = await tabStream(streamId);
     ctx = new AudioContext();
     ctx.createMediaStreamSource(stream).connect(ctx.destination);
     const mimeType = ["audio/webm;codecs=opus", "audio/webm"].find((m) => MediaRecorder.isTypeSupported(m));
@@ -36,7 +56,11 @@ async function stop() {
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!msg || msg.target !== "offscreen") return false;
-    const job = msg.type === "rec-start" ? start(msg.streamId).then(() => ({ ok: true })) : msg.type === "rec-stop" ? stop() : null;
+    const job = msg.type === "rec-start" ? start(msg.streamId).then(() => ({ ok: true }))
+        : msg.type === "rec-stop" ? stop()
+        : msg.type === "listen" ? listenTo(msg.tabId, msg.streamId)
+        : msg.type === "cut" ? Promise.resolve(ear && ear.tabId === msg.tabId && ear.sound.live ? ear.sound.cut(msg.ranges) : null)
+        : msg.type === "listen-stop" ? Promise.resolve(stopListening(msg.tabId)) : null;
     if (!job) return false;
     job.then((data) => reply({ data }), (err) => reply({ error: err.message || String(err) }));
     return true;

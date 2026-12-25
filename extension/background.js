@@ -138,6 +138,14 @@ const handlers = {
         const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: sender.tab.id });
         return offscreen({ type: "rec-start", streamId });
     },
+    async tabListen(msg, sender) {
+        const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: sender.tab.id });
+        return offscreen({ type: "listen", tabId: sender.tab.id, streamId });
+    },
+    tabCut: ({ ranges }, sender) => offscreen({ type: "cut", tabId: sender.tab.id, ranges }),
+    async tabListenStop(msg, sender) {
+        if (await chrome.offscreen.hasDocument()) await offscreen({ type: "listen-stop", tabId: sender.tab.id });
+    },
     tabAudioStop: () => offscreen({ type: "rec-stop" }),
     async tabShot(msg, sender) {
         return { data: await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "jpeg", quality: 92 }) };

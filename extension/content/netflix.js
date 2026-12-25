@@ -114,7 +114,7 @@
     async function start() {
         const id = movieIdNow();
         if (A.learning().join() !== lastLearn) { lastLearn = A.learning().join(); if (ov) cleanup(); }
-        if (!id) { watchSince = 0; if (ov) cleanup(); lastDelay = 0; return; }
+        if (!id) { watchSince = 0; if (ov) cleanup(); lastDelay = 0; A.stopListening(); return; }
         if (!watchSince) watchSince = Date.now();
         const v = video();
         if (!A.prefs().on.netflix || !v) { if (ov) cleanup(); return; }

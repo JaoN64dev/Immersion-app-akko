@@ -36,6 +36,7 @@ Click a word for akko's dictionary: its meanings, 🔊 its pronunciation, its pi
 - **Watching:** pause when the mouse is on the subtitles; pause at the end of every line; listening practice (the subtitles stay blurred while they play: listen first, then pause or hover to read)
 - **Look:** size, height, background, font (gothic, mincho, rounded)
 - **Mining:** "+ mine" sends the card to Anki and akko's mined list, or only to akko (send it to Anki later from akko's Watch page); the line's audio and a picture are kept in akko too, for 復習 (a switch turns that off)
+  - The last minute of sound is kept ready (only in memory), so making a card doesn't jump back and replay the line: if you're in the middle of it, the video plays on to its end. On Netflix and other sites recorded from the tab, the first card still replays its line, and from then on Chrome shows the tab as being recorded; a switch turns this off
 - turning akko off for that site
 
 | Key | |

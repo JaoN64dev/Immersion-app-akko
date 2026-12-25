@@ -9,7 +9,7 @@ akkoLang.watch(document.body);
 // ---------- any other site: akko on this page's video ----------
 function setUpHere(tab) {
     const msg = (text, good = false) => { $("here-msg").hidden = false; $("here-msg").textContent = text; $("here-msg").className = `status ${good ? "good" : "bad"}`; };
-    const inject = () => chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["lang.js", "content/common.js", "content/generic.js"] });
+    const inject = () => chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["lang.js", "content/sound.js", "content/common.js", "content/generic.js"] });
     async function run() {
         let results;
         try { results = await inject(); } catch {
