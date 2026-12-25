@@ -597,7 +597,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             const li = e.target.closest("li[data-i]");
             if (li) jumpTo(cues[Number(li.dataset.i)]);
         });
-        ui.side.addEventListener("mouseover", (e) => { hovered = e.target.closest(".w"); });
+        ui.side.addEventListener("mouseover", (e) => { onWord(e.target.closest(".w")); });
         for (const type of ["dblclick", "mousedown", "pointerdown", "wheel"]) ui.side.addEventListener(type, (e) => e.stopPropagation());
 
         // ----- hover: pause, and remember the word for the 1-4 keys -----
@@ -628,9 +628,40 @@ rt {font-size: .5em; color: #f0f0f0;}
             closePopup();
         };
         window.addEventListener("pointerdown", onOutside, true);
-        ui.line.addEventListener("mouseover", (e) => { hovered = e.target.closest(".w"); });
+        ui.line.addEventListener("mouseover", (e) => { onWord(e.target.closest(".w")); });
 
         // ----- the dictionary -----
+        const looked = new Map();
+        const wordOf = (w) => ({
+            lemma: w.dataset.b, plain: plainOf(w),
+            expression: w.dataset.ex ? { key: w.dataset.ex, kind: w.dataset.et, text: expressionText(w) } : null,
+        });
+        function entriesFor({ lemma, plain, expression }) {
+            const key = [lang, native, lemma, plain, expression ? expression.key : ""].join("|");
+            if (looked.has(key)) return looked.get(key);
+            const qs = new URLSearchParams();
+            [...new Set([lemma, plain].filter(Boolean))].forEach((q) => qs.append("q", q));
+            qs.set("form", plain);
+            qs.set("lang", lang);
+            const extra = lang === "en" && native ? { native } : {};       // translations into your language
+            if (extra.native) qs.set("native", native);
+            const answer = { value: null };
+            // the expression the word is part of, looked up at the same time
+            answer.promise = Promise.all([api(`/api/dict?${qs}`),
+                expression ? api(`/api/dict?${new URLSearchParams({ q: expression.key, lang, ...extra })}`).catch(() => null) : null])
+                .then((value) => (answer.value = value));
+            answer.promise.catch(() => looked.delete(key));
+            if (looked.size >= 200) looked.delete(looked.keys().next().value);
+            looked.set(key, answer);
+            return answer;
+        }
+        let wordTimer = 0;
+        function onWord(w) {
+            if (w === hovered) return;
+            hovered = w;
+            clearTimeout(wordTimer);
+            if (w) wordTimer = setTimeout(() => entriesFor(wordOf(w)), lang === "en" && native ? 250 : 80);
+        }
         ui.line.addEventListener("click", (e) => {
             const w = e.target.closest(".w");
             if (!w) return;
@@ -643,9 +674,10 @@ rt {font-size: .5em; color: #f0f0f0;}
         }
 
         function place(el) {
+            ui.popup.hidden = false;
+            if (!el.isConnected) return;
             const r = el.getBoundingClientRect();
             const c = container.getBoundingClientRect();
-            ui.popup.hidden = false;
             const pw = ui.popup.offsetWidth, ph = ui.popup.offsetHeight;
             let left = r.left - c.left + r.width / 2 - pw / 2;
             left = Math.max(8, Math.min(left, c.width - pw - 8));
@@ -656,33 +688,31 @@ rt {font-size: .5em; color: #f0f0f0;}
         }
 
         async function lookup(w) {
-            const lemma = w.dataset.b;
-            const plain = plainOf(w);
-            const expression = w.dataset.ex ? { key: w.dataset.ex, kind: w.dataset.et, text: expressionText(w) } : null;
+            const { lemma, plain, expression } = wordOf(w);
             // a word in the transcript: its own line is the sentence for the card
             const li = w.closest("li[data-i]");
-            popupWord = { lemma, el: w, surface: plain, expression, grammar: (w.dataset.gr || "").split(" ").filter(Boolean), cue: li ? Number(li.dataset.i) : null };
+            const asked = popupWord = { lemma, el: w, surface: plain, expression, grammar: (w.dataset.gr || "").split(" ").filter(Boolean), cue: li ? Number(li.dataset.i) : null };
             const v = site.video();
             if (v && !v.paused) { v.pause(); pausedByHover = true; }
-            ui.popup.innerHTML = `<div class="head"><b>${esc(plain)}</b><button class="x" title="close (Esc)">✕</button></div><p class="msg">looking up…</p>`;
-            place(w);
-            ui.popup.querySelector(".x").onclick = closePopup;
+            const message = (text) => {
+                ui.popup.innerHTML = `<div class="head"><b translate="no">${esc(plain)}</b><button class="x" title="close (Esc)">✕</button></div><p class="msg">${esc(text)}</p>`;
+                ui.popup.querySelector(".x").onclick = closePopup;
+                place(w);
+            };
+            const answer = entriesFor({ lemma, plain, expression });
+            const slow = answer.value ? 0 : setTimeout(() => { if (popupWord === asked) message("looking up…"); }, 120);
             try {
-                const qs = new URLSearchParams();
-                [...new Set([lemma, plain].filter(Boolean))].forEach((q) => qs.append("q", q));
-                qs.set("form", plain);
-                qs.set("lang", lang);
-                if (lang === "en" && native) qs.set("native", native);       // translations into your language
-                // the expression the word is part of, looked up at the same time
-                const [r, ex] = await Promise.all([api(`/api/dict?${qs}`),
-                    expression ? api(`/api/dict?${new URLSearchParams({ q: expression.key, lang, ...(lang === "en" && native ? { native } : {}) })}`).catch(() => null) : null]);
-                if (!popupWord || popupWord.el !== w) return;
+                const [r, ex] = answer.value || await answer.promise;
+                clearTimeout(slow);
+                if (popupWord !== asked) return;
                 if (expression && ex && ex.entries && ex.entries[0]) expression.entry = ex.entries[0];
                 await renderEntries(r, lemma, plain);
-                if (!popupWord || popupWord.el !== w) return;
+                if (popupWord !== asked) return;
+                ui.popup.scrollTop = 0;
                 place(w);
             } catch (err) {
-                ui.popup.querySelector(".msg").textContent = "couldn't look it up: " + err.message;
+                clearTimeout(slow);
+                if (popupWord === asked) message("couldn't look it up: " + err.message);
             }
         }
 
@@ -1191,6 +1221,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 removeEventListener("pagehide", flushTime);
                 clearTimeout(timer);
                 clearTimeout(hoverTimer);
+                clearTimeout(wordTimer);
                 document.removeEventListener("play", onPlay, true);
                 window.removeEventListener("pointerdown", onOutside, true);
                 for (const type of TICK_ON) document.removeEventListener(type, tick, true);
