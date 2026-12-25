@@ -198,7 +198,7 @@
             ASK("tracks");
         }
     }
-    document.addEventListener("yt-navigate-finish", () => setTimeout(check, 300));
+    document.addEventListener("yt-navigate-finish", () => { for (const ms of [0, 300, 900]) setTimeout(check, ms); });
     setInterval(check, 2000);
     check();
 })();

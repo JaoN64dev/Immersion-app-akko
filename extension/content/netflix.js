@@ -217,5 +217,6 @@
     };
 
     if (window.navigation) navigation.addEventListener("currententrychange", () => start());
-    setInterval(start, 2000);
+    setInterval(() => { if (!document.hidden) start(); }, 500);
+    start();
 })();
