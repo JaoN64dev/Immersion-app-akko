@@ -328,6 +328,9 @@ rt {font-size: .5em; color: #f0f0f0;}
 .side.only1 li:not(.one) {display: none;}
 .toast {position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #000000d9; color: #fff; padding: 6px 14px; border-radius: 10px; font: 600 14px/1.4 system-ui, sans-serif; pointer-events: none; opacity: 0; transition: opacity .2s;}
 .toast.show {opacity: 1;}
+.side li {content-visibility: auto; contain-intrinsic-size: auto 35px;}
+@keyframes appear {from {opacity: 0; transform: translateY(4px);}}
+@media (prefers-reduced-motion: no-preference) {.popup, .panel, .side {animation: appear .12s ease-out;}}
 .toast.bad {background: #b00020e6;}
 `;
 
