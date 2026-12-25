@@ -129,7 +129,7 @@
         mainId = id;
         ov.setLang(f.lang);
         listTracks();
-        await ov.setCues(f.cues, `${f.label}: ${f.cues.length} lines`);
+        ov.setCues(f.cues, `${f.label}: ${f.cues.length} lines`);
     }
     function useTranslation(id) {
         trId = id;

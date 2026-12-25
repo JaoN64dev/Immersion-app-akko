@@ -89,7 +89,7 @@
         ov.setTracks(tracks.filter(isMain).map((x) => ({ id: x.url, label: x.label })), t.url);
         try {
             const cues = await loadTrack(t);
-            if (ov && state.main === t) await ov.setCues(cues, `${t.label}: ${cues.length} lines`);
+            if (ov && state.main === t) ov.setCues(cues, `${t.label}: ${cues.length} lines`);
         } catch (err) { ov && ov.toast(err.message, true); }
     }
 

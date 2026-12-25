@@ -140,7 +140,7 @@
         try {
             const cues = await load(t.lang, t.kind);
             if (!ov || state.main !== t) return;
-            await ov.setCues(cues, `${labelOf(t)}: ${cues.length} lines`);
+            ov.setCues(cues, `${labelOf(t)}: ${cues.length} lines`);
             if (!cues.length) ov.toast("these subtitles are empty", true);
         } catch (err) {
             ov && ov.toast(err.message, true);

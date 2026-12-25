@@ -128,13 +128,11 @@
     const tokenCache = new Map();       // "<lang>|<line>" -> tokens
     const toks = (line) => tokenCache.get(`${lang}|${line}`);
     async function tokenize(lines) {
-        const todo = [...new Set(lines.filter((l) => !toks(l)))];
-        for (let i = 0; i < todo.length; i += 300) {
-            const part = todo.slice(i, i + 300);
-            const { tokens } = await api("/api/tokenize", { method: "POST", body: { lines: part, lang } });
-            part.forEach((l, k) => tokenCache.set(`${lang}|${l}`, tokens[k]));
-        }
-        return lines.map(toks);
+        const l = lang;
+        const todo = [...new Set(lines.filter((line) => !toks(line)))];
+        if (!todo.length) return;
+        const { tokens } = await api("/api/tokenize", { method: "POST", body: { lines: todo, lang: l } });
+        todo.forEach((line, k) => tokenCache.set(`${l}|${line}`, tokens[k]));
     }
 
     // akko's grammar lessons (id, title, meaning, level), for the grammar a word is part of
@@ -349,6 +347,7 @@ rt {font-size: .5em; color: #f0f0f0;}
         let popupWord = null;            // {lemma, el}
         let pausedByHover = false;
         let recording = false;
+        let gone = false;
         let note = "";
         let uses = new Map(), counts = new Map(), ones = [];
 
@@ -457,8 +456,32 @@ rt {font-size: .5em; color: #f0f0f0;}
         };
         changed.add(redraw);
 
-        function indexLines(from, to) {
-            for (let i = from; i < to; i++) {
+        async function splitLines(list) {
+            const v = site.video();
+            const at = v ? Math.max(0, list.findIndex((c) => c.end > timeNow(v))) : 0;
+            const order = [...list.keys()].slice(at).concat([...list.keys()].slice(0, at));
+            const current = () => !gone && cues === list;
+            let done = 0, failures = 0;
+            while (done < order.length) {
+                const part = order.slice(done, done + (done ? 300 : 40));
+                try { await tokenize(part.map((i) => list[i].text)); } catch (err) {
+                    if (!current()) return;
+                    if (!failures) toast(err.message, true);
+                    if (!(chrome.runtime && chrome.runtime.id)) return;
+                    await wait(Math.min(30, 5 * 2 ** failures++) * 1000);
+                    if (!current()) return;
+                    continue;
+                }
+                if (!current()) return;
+                done += part.length;
+                indexLines(part);
+                if (part.includes(shown)) render(true);
+                redrawRows(part);
+            }
+            renderPct();
+        }
+        function indexLines(which) {
+            for (const i of which) {
                 for (const t of toks(cues[i].text) || []) {
                     for (const w of [t.b, t.ex]) {
                         if (!w) continue;
@@ -1086,7 +1109,8 @@ rt {font-size: .5em; color: #f0f0f0;}
 
         const api0 = {
             // [{start, end, text}] in seconds
-            async setCues(list, label = "") {
+            setCues(list, label = "") {
+                if (tokenCache.size > 20000) tokenCache.clear();
                 cues = list;
                 shown = -1;
                 note = label;
@@ -1094,18 +1118,9 @@ rt {font-size: .5em; color: #f0f0f0;}
                 counts = new Map();
                 ones = [];
                 render(true);
+                renderPct();
                 renderTranscript();
-                try {
-                    await tokenize(list.map((c) => c.text));
-                    if (cues !== list) return;
-                    indexLines(0, list.length);
-                    render(true);
-                    renderPct();
-                    redrawRows(rows.keys());
-                } catch (err) {
-                    note = err.message;
-                    toast(err.message, true);
-                }
+                splitLines(list);
             },
             setTranslation(list) { cues2 = list; shownTr = null; render(true); },
             // the subtitles' language ("ja" | "en"), when it's only known later
@@ -1120,6 +1135,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             setTranslations(list, cur) { translations = list; currentTr = cur; if (!ui.panel.hidden) renderPanel(); },
             toast,
             destroy() {
+                gone = true;
                 flushTime();
                 const v = site.video();
                 if (v && slowUntil >= 0) v.playbackRate = 1;
