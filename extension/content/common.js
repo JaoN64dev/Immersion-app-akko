@@ -601,16 +601,33 @@ rt {font-size: .5em; color: #f0f0f0;}
         for (const type of ["dblclick", "mousedown", "pointerdown", "wheel"]) ui.side.addEventListener(type, (e) => e.stopPropagation());
 
         // ----- hover: pause, and remember the word for the 1-4 keys -----
+        const HOVER_IN = 70, HOVER_OUT = 120;
+        let hoverTimer = 0;
         ui.lines.addEventListener("mouseenter", () => {
-            const v = site.video();
-            if (prefs.hoverPause && v && !v.paused && !recording) { v.pause(); pausedByHover = true; }
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => {
+                const v = site.video();
+                if (prefs.hoverPause && v && !v.paused && !recording) { v.pause(); pausedByHover = true; }
+            }, HOVER_IN);
         });
         ui.lines.addEventListener("mouseleave", () => {
             hovered = null;
-            const v = site.video();
-            if (pausedByHover && v && ui.popup.hidden) v.play();
-            pausedByHover = false;
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => { if (!popupWord) resume(); }, HOVER_OUT);
         });
+        function resume() {
+            const v = site.video();
+            if (pausedByHover && v) v.play().catch(() => {});
+            pausedByHover = false;
+        }
+        const onPlay = () => { if (!recording) pausedByHover = false; };
+        document.addEventListener("play", onPlay, true);
+        const onOutside = (e) => {
+            if (!popupWord || e.composedPath().includes(host)) return;
+            if (container.contains(e.target)) pausedByHover = false;
+            closePopup();
+        };
+        window.addEventListener("pointerdown", onOutside, true);
         ui.line.addEventListener("mouseover", (e) => { hovered = e.target.closest(".w"); });
 
         // ----- the dictionary -----
@@ -744,8 +761,7 @@ rt {font-size: .5em; color: #f0f0f0;}
         function closePopup() {
             ui.popup.hidden = true;
             popupWord = null;
-            const v = site.video();
-            if (pausedByHover && v && !ui.lines.matches(":hover")) { v.play(); pausedByHover = false; }
+            if (!ui.lines.matches(":hover")) resume();
         }
 
         async function markWord(lemma, status) {
@@ -1174,6 +1190,9 @@ rt {font-size: .5em; color: #f0f0f0;}
                 clearInterval(syncTimer);
                 removeEventListener("pagehide", flushTime);
                 clearTimeout(timer);
+                clearTimeout(hoverTimer);
+                document.removeEventListener("play", onPlay, true);
+                window.removeEventListener("pointerdown", onOutside, true);
                 for (const type of TICK_ON) document.removeEventListener(type, tick, true);
                 ro.disconnect();
                 changed.delete(redraw);
