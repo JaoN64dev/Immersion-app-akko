@@ -73,14 +73,27 @@
         prefs = { ...PREFS, ...(s.prefs || {}), on: { ...PREFS.on, ...((s.prefs || {}).on || {}) } };
         anki = { ...ANKI, ...(s.anki || {}) };
     });
+    const differences = (before, after) => [...Object.keys(after).filter((w) => before[w] !== after[w]), ...Object.keys(before).filter((w) => !(w in after))];
+    const tell = (words) => changed.forEach((fn) => fn(words));
     chrome.storage.onChanged.addListener((c) => {
-        if (c.words) lists.ja = c.words.newValue || {};
-        if (c.wordsEn) lists.en = c.wordsEn.newValue || {};
+        const words = new Set();
+        for (const [key, l] of [["words", "ja"], ["wordsEn", "en"]]) {
+            if (!c[key]) continue;
+            const after = c[key].newValue || {};
+            if (l === lang) differences(lists[l], after).forEach((w) => words.add(w));
+            lists[l] = after;
+        }
         if (c.akkoTarget) akkoTarget = c.akkoTarget.newValue === "en" ? "en" : "ja";
         if (c.native) native = c.native.newValue || "";
-        if (c.prefs) { const p = c.prefs.newValue || {}; prefs = { ...PREFS, ...p, on: { ...PREFS.on, ...(p.on || {}) } }; }
         if (c.anki) anki = { ...ANKI, ...(c.anki.newValue || {}) };
-        changed.forEach((fn) => fn());
+        if (words.size) tell(words);
+        if (c.prefs) {
+            const p = c.prefs.newValue || {};
+            const next = { ...PREFS, ...p, on: { ...PREFS.on, ...(p.on || {}) } };
+            const same = Object.keys({ ...prefs, ...next }).every((k) => JSON.stringify(prefs[k]) === JSON.stringify(next[k]));
+            prefs = next;
+            if (!same) tell();
+        }
     });
 
     const statusOf = (lemma) => lists[lang][lemma] || "new";
@@ -98,6 +111,7 @@
         if (!(chrome.runtime && chrome.runtime.id)) throw new Error("the extension was updated: reload this page");
         const words = lists[lang];
         if (status === "new") delete words[lemma]; else words[lemma] = status;
+        tell(new Set([lemma]));
         await chrome.storage.local.set({ [lang === "en" ? "wordsEn" : "words"]: words });
         await toAkko([{ kind: "status", lemma, status, lang }]);
     }
@@ -105,7 +119,7 @@
     // takes effect here at once (two quick changes mustn't undo each other), then saved for every tab
     const savePrefs = (patch) => {
         prefs = { ...prefs, ...patch };
-        changed.forEach((fn) => fn());
+        tell();
         return chrome.storage.local.set({ prefs });
     };
 
@@ -336,6 +350,7 @@ rt {font-size: .5em; color: #f0f0f0;}
         let pausedByHover = false;
         let recording = false;
         let note = "";
+        let uses = new Map(), counts = new Map(), ones = [];
 
         // ----- the look: size follows the player; height, background, font from the panel -----
         const resize = () => {
@@ -410,7 +425,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 shown = i;
                 const c = cues[i];
                 if (!c) ui.line.textContent = "";
-                else ui.line.innerHTML = lineHtml(c) + (prefs.iPlusOne && unknownIn(c) === 1 ? STAR : "");
+                else ui.line.innerHTML = lineHtml(c) + (prefs.iPlusOne && ones[i] ? STAR : "");
                 markTranscript();
             }
             // slow replay: normal speed again after the line
@@ -433,50 +448,93 @@ rt {font-size: .5em; color: #f0f0f0;}
         // nothing at all while the tab is in the background
         const RENDER_EVERY = 60;
         const renderTimer = setInterval(() => { if (!document.hidden) render(); }, RENDER_EVERY);
-        const redraw = () => { resize(); render(true); renderPct(); renderTranscript(); };
+        let furigana = prefs.furigana;
+        const redraw = (words) => {
+            if (words) { recolour(words); return; }
+            resize();
+            render(true);
+            if (prefs.furigana !== furigana) { furigana = prefs.furigana; renderTranscript(); }
+        };
         changed.add(redraw);
+
+        function indexLines(from, to) {
+            for (let i = from; i < to; i++) {
+                for (const t of toks(cues[i].text) || []) {
+                    for (const w of [t.b, t.ex]) {
+                        if (!w) continue;
+                        if (!uses.has(w)) uses.set(w, new Set());
+                        uses.get(w).add(i);
+                    }
+                    if (t.c) counts.set(t.b, (counts.get(t.b) || 0) + 1);
+                }
+                ones[i] = unknownIn(cues[i]) === 1;
+            }
+        }
+        function recolour(words) {
+            const touched = new Set();
+            for (const w of words) for (const i of uses.get(w) || []) touched.add(i);
+            if (!touched.size) return;
+            for (const i of touched) ones[i] = unknownIn(cues[i]) === 1;
+            if (touched.has(shown)) render(true);
+            redrawRows(touched);
+            renderPct();
+        }
 
         function renderPct() {
             let total = 0, known = 0;
-            for (const c of cues) for (const t of toks(c.text) || []) {
-                if (!t.c || statusOf(t.b) === "ignored") continue;
-                total++;
-                if (!isUnknown(t.b)) known++;
+            for (const [w, n] of counts) {
+                if (statusOf(w) === "ignored") continue;
+                total += n;
+                if (!isUnknown(w)) known += n;
             }
             ui.pct.textContent = total ? `${Math.round((known / total) * 100)}% ${lang === "en" ? "understood" : "理解"}` : "";
         }
 
         // ----- the transcript: every line, the one playing marked; click a line to go there -----
         let only1 = false;               // show only the i+1 lines
+        let rows = [], nowRow = null;
+        const rowHtml = (i) => `<time>${clock(cues[i].start)}</time><span class="t" lang="${lang}">${lineHtml(cues[i])}</span>${ones[i] ? `<span class="st1" title="${esc(L10N("one new word"))}">★</span>` : ""}`;
+        const onesText = () => `only ★ (${ones.filter(Boolean).length})`;
         function renderTranscript() {
+            rows = [];
+            nowRow = null;
             if (ui.side.hidden) return;
-            const ones = cues.filter((c) => unknownIn(c) === 1).length;
             ui.side.classList.toggle("only1", only1);
             ui.side.innerHTML = `<div class="bar"><b>${cues.length} lines</b>
-                    <label title="lines with exactly one word you don't know"><input type="checkbox" class="only1"${only1 ? " checked" : ""}> only ★ (${ones})</label>
+                    <label title="lines with exactly one word you don't know"><input type="checkbox" class="only1"${only1 ? " checked" : ""}> <span class="ones">${onesText()}</span></label>
                     <button class="close" title="close (Shift+T)">✕</button></div>
-                <ol>${cues.map((c, i) => {
-                    const one = unknownIn(c) === 1;
-                    return `<li data-i="${i}"${one ? ` class="one"` : ""}><time>${clock(c.start)}</time><span class="t" lang="${lang}">${lineHtml(c)}</span>${one ? `<span class="st1" title="one new word">★</span>` : ""}</li>`;
-                }).join("")}</ol>`;
+                <ol translate="no">${cues.map((c, i) => `<li data-i="${i}"${ones[i] ? ` class="one"` : ""}>${rowHtml(i)}</li>`).join("")}</ol>`;
+            rows = [...ui.side.querySelectorAll("li")];
             ui.side.querySelector(".close").onclick = () => showTranscript(false);
             ui.side.querySelector(".only1").onchange = (e) => { only1 = e.target.checked; ui.side.classList.toggle("only1", only1); };
             markTranscript(true);
         }
+        function redrawRows(which) {
+            if (!rows.length) return;
+            for (const i of which) {
+                rows[i].innerHTML = rowHtml(i);
+                rows[i].classList.toggle("one", !!ones[i]);
+            }
+            ui.side.querySelector(".ones").textContent = onesText();
+        }
         function markTranscript(scroll = false) {
-            if (ui.side.hidden) return;
-            const was = ui.side.querySelector("li.now");
-            const li = ui.side.querySelector(`li[data-i="${shown}"]`);
-            if (was && was !== li) was.classList.remove("now");
-            if (!li) return;
-            li.classList.add("now");
+            const row = rows[shown];
+            if (ui.side.hidden || !row || (row === nowRow && !scroll)) return;
+            if (nowRow) nowRow.classList.remove("now");
+            nowRow = row;
+            row.classList.add("now");
             // follow the video, unless the mouse is in the list (reading back)
-            if (scroll || was !== li) { if (!ui.side.matches(":hover")) li.scrollIntoView({ block: "center" }); }
+            if (ui.side.matches(":hover")) return;
+            const list = row.parentElement;
+            const by = row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
+            const near = Math.abs(by) < list.clientHeight && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+            list.scrollBy({ top: by, behavior: near && !scroll ? "smooth" : "instant" });
         }
         function showTranscript(on) {
             ui.side.hidden = !on;
             ui.tx.classList.toggle("on", on);
-            if (on) renderTranscript();
+            if (!on) return;
+            if (rows.length) markTranscript(true); else renderTranscript();
         }
         ui.tx.addEventListener("click", () => showTranscript(ui.side.hidden));
         ui.side.addEventListener("click", (e) => {
@@ -1032,10 +1090,18 @@ rt {font-size: .5em; color: #f0f0f0;}
                 cues = list;
                 shown = -1;
                 note = label;
+                uses = new Map();
+                counts = new Map();
+                ones = [];
                 render(true);
+                renderTranscript();
                 try {
-                    await tokenize(cues.map((c) => c.text));
-                    redraw();
+                    await tokenize(list.map((c) => c.text));
+                    if (cues !== list) return;
+                    indexLines(0, list.length);
+                    render(true);
+                    renderPct();
+                    redrawRows(rows.keys());
                 } catch (err) {
                     note = err.message;
                     toast(err.message, true);
