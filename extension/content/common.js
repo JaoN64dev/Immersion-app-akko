@@ -336,7 +336,11 @@ rt {font-size: .5em; color: #f0f0f0;}
 .side li .t {font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 16px; line-height: 1.7;}
 .side li .t rt {font-size: .55em;}
 .side li .st1 {color: #ffd479; padding-top: .3em;}
-.side.only1 li:not(.one) {display: none;}
+.side.only1 li:not(.one), .side li.miss {display: none;}
+.side .find {padding: 6px 12px;}
+.side .find input {flex: 1; min-width: 0; font: inherit; color: #eee; background: #2c2d36; border: 1px solid #555; border-radius: 6px; padding: 3px 8px;}
+.side .found {color: #bbb; font-size: 12px;}
+.side .found:empty {display: none;}
 .toast {position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #000000d9; color: #fff; padding: 6px 14px; border-radius: 10px; font: 600 14px/1.4 system-ui, sans-serif; pointer-events: none; opacity: 0; transition: opacity .2s;}
 .toast.show {opacity: 1;}
 .side li {content-visibility: auto; contain-intrinsic-size: auto 35px;}
@@ -562,6 +566,34 @@ rt {font-size: .5em; color: #f0f0f0;}
         // ----- the transcript: every line, the one playing marked; click a line to go there -----
         let only1 = false;               // show only the i+1 lines
         let rows = [], nowRow = null;
+        let query = "", texts = [];
+        const plainText = (s) => s.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 96)).replace(/\s+/g, " ");
+        const textAt = (i) => (texts[i] ??= plainText([cues[i].text, ...(toks(cues[i].text) || []).flatMap((t) => [t.b || "", (t.f || []).map((p) => p.r || p.t).join("")])].join("\n")));
+        function search(text) {
+            const was = query;
+            query = plainText(text.trim());
+            let found = 0;
+            rows.forEach((row, i) => {
+                const hit = !query || textAt(i).includes(query);
+                if (hit) found++;
+                row.classList.toggle("miss", !hit);
+            });
+            ui.side.querySelector(".found").textContent = query ? `${found}` : "";
+            if (was && !query) markTranscript(true);
+        }
+        function toMatch(step) {
+            const hits = rows.map((row, i) => i).filter((i) => !rows[i].classList.contains("miss") && (!only1 || ones[i]));
+            if (!query || !hits.length) return;
+            const i = step > 0 ? hits.find((k) => k > shownLast()) ?? hits[0] : hits.findLast((k) => k < shownLast()) ?? hits[hits.length - 1];
+            jumpTo(cues[i]);
+            rows[i].parentElement.scrollBy({ top: rowOffset(rows[i]) });
+        }
+        const shownLast = () => {
+            if (goingTo && performance.now() < goingTo.until) return goingTo.i;
+            const v = site.video();
+            return v ? line1.last(timeNow(v)) : -1;
+        };
+        const rowOffset = (row) => row.getBoundingClientRect().top - row.parentElement.getBoundingClientRect().top - (row.parentElement.clientHeight - row.offsetHeight) / 2;
         const rowHtml = (i) => `<time>${clock(cues[i].start)}</time><span class="t" lang="${lang}">${lineHtml(cues[i])}</span>${ones[i] ? `<span class="st1" title="${esc(L10N("one new word"))}">★</span>` : ""}`;
         const onesText = () => `only ★ (${ones.filter(Boolean).length})`;
         function renderTranscript() {
@@ -572,8 +604,12 @@ rt {font-size: .5em; color: #f0f0f0;}
             ui.side.innerHTML = `<div class="bar"><b>${cues.length} lines</b>
                     <label title="lines with exactly one word you don't know"><input type="checkbox" class="only1"${only1 ? " checked" : ""}> <span class="ones">${onesText()}</span></label>
                     <button class="close" title="close (Shift+T)">✕</button></div>
+                <div class="bar find"><input type="search" placeholder="search the lines" autocomplete="off" spellcheck="false" lang=""><span class="found" translate="no"></span></div>
                 <ol translate="no">${cues.map((c, i) => `<li data-i="${i}"${ones[i] ? ` class="one"` : ""}>${rowHtml(i)}</li>`).join("")}</ol>`;
             rows = [...ui.side.querySelectorAll("li")];
+            const box = ui.side.querySelector(".find input");
+            box.oninput = () => search(box.value);
+            if (query) { box.value = query; search(query); }
             ui.side.querySelector(".close").onclick = () => showTranscript(false);
             ui.side.querySelector(".only1").onchange = (e) => { only1 = e.target.checked; ui.side.classList.toggle("only1", only1); };
             markTranscript(true);
@@ -581,7 +617,9 @@ rt {font-size: .5em; color: #f0f0f0;}
         function redrawRows(which) {
             if (!rows.length) return;
             for (const i of which) {
+                texts[i] = undefined;
                 rows[i].innerHTML = rowHtml(i);
+                if (query) rows[i].classList.toggle("miss", !textAt(i).includes(query));
                 rows[i].classList.toggle("one", !!ones[i]);
             }
             ui.side.querySelector(".ones").textContent = onesText();
@@ -593,9 +631,9 @@ rt {font-size: .5em; color: #f0f0f0;}
             nowRow = row;
             row.classList.add("now");
             // follow the video, unless the mouse is in the list (reading back)
-            if (ui.side.matches(":hover")) return;
+            if (ui.side.matches(":hover") || query || !row.offsetHeight) return;
             const list = row.parentElement;
-            const by = row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
+            const by = rowOffset(row);
             const near = Math.abs(by) < list.clientHeight && !matchMedia("(prefers-reduced-motion: reduce)").matches;
             const smooth = near && !scroll;
             list.scrollBy({ top: by, behavior: smooth ? "smooth" : "instant" });
@@ -1154,7 +1192,17 @@ rt {font-size: .5em; color: #f0f0f0;}
 
         // ----- keys: only ours, and only when not typing -----
         const STATUS_KEYS = { 1: "new", 2: "learning", 3: "known", 4: "ignored" };
+        const inSearch = (e) => e.composedPath()[0] === ui.side.querySelector(".find input");
+        const keepTyping = (e) => { if (inSearch(e)) e.stopImmediatePropagation(); };
         const onKey = (e) => {
+            if (inSearch(e)) {
+                e.stopImmediatePropagation();
+                if (e.isComposing) return;
+                const box = e.composedPath()[0];
+                if (e.key === "Enter") { e.preventDefault(); toMatch(e.shiftKey ? -1 : 1); }
+                else if (e.key === "Escape") { e.preventDefault(); if (box.value) { box.value = ""; search(""); } else box.blur(); }
+                return;
+            }
             if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
             const word = popupWord ? popupWord.lemma : hovered ? hovered.dataset.b : null;
             let done = true;
@@ -1180,6 +1228,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
         };
         window.addEventListener("keydown", onKey, true);
+        for (const type of ["keyup", "keypress"]) window.addEventListener(type, keepTyping, true);
         function toggle(key, label) {
             savePrefs({ [key]: !prefs[key] });
             toast(`${label}: ${prefs[key] ? "off" : "on"}`);
@@ -1219,6 +1268,8 @@ rt {font-size: .5em; color: #f0f0f0;}
                 uses = new Map();
                 counts = new Map();
                 ones = [];
+                texts = [];
+                query = "";
                 render(true);
                 renderPct();
                 renderTranscript();
@@ -1253,6 +1304,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 ro.disconnect();
                 changed.delete(redraw);
                 window.removeEventListener("keydown", onKey, true);
+                for (const type of ["keyup", "keypress"]) window.removeEventListener(type, keepTyping, true);
                 host.remove();
             },
             get host() { return host; },

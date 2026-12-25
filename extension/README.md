@@ -30,7 +30,7 @@ For English: no furigana; the popup shows the word's pronunciation (IPA), its tr
 
 Click a word for akko's dictionary: its meanings, 🔊 its pronunciation, its pitch accent, how it's conjugated (見てみてください = 見る + て-form + 〜てみる + 〜てください), its kanji, and the grammar it's part of, linked to akko's lesson. If the word is part of an idiom (膝が笑ってしまった), the idiom comes first, with its own status and **+ mine** (the card has the whole idiom in bold).
 
-**☰** (or `Shift+T`) lists every line of the video: click a line to go there, or a word to look it up (and mine it with that line as the sentence). Lines with exactly one word you don't know yet get a **★**: those make the best cards ("i+1"); tick "only ★" to see just those.
+**☰** (or `Shift+T`) lists every line of the video: click a line to go there, or a word to look it up (and mine it with that line as the sentence). Lines with exactly one word you don't know yet get a **★**: those make the best cards ("i+1"); tick "only ★" to see just those. Type in the search box to see only the lines with a word (written, in kana, or its dictionary form); `Enter` goes to the next one, `Shift+Enter` to the one before.
 
 - **Subtitles:** which track (in the language you learn); the translation (the video's own subtitles in another language, or YouTube's translation) and when it shows: when paused, always, always but blurred until the mouse is on it, or never; furigana on all words, unknown words only, or none; the ★ on i+1 lines; the timing, when the subtitles come early or late
 - **Watching:** pause when the mouse is on the subtitles; pause at the end of every line; listening practice (the subtitles stay blurred while they play: listen first, then pause or hover to read)

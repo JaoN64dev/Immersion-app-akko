@@ -137,6 +137,7 @@
         ["next line (D)", "次の行 (D)", "próxima fala (D)", "línea siguiente (D)"],
         ["⏮ line", "⏮ 前の行", "⏮ fala", "⏮ línea"],
         ["line ⏭", "次の行 ⏭", "fala ⏭", "línea ⏭"],
+        ["search the lines", "セリフを検索", "buscar nas falas", "buscar en las líneas"],
         ["☰ all the lines", "☰ すべてのセリフ", "☰ todas as falas", "☰ todas las líneas"],
         ["Look", "見た目", "Aparência", "Aspecto"],
         ["size", "サイズ", "tamanho", "tamaño"],
