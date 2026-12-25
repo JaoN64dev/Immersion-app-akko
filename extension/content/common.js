@@ -613,7 +613,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             ui.side.innerHTML = `<div class="bar"><b>${cues.length} lines</b>
                     <label title="lines with exactly one word you don't know"><input type="checkbox" class="only1"${only1 ? " checked" : ""}> <span class="ones">${onesText()}</span></label>
                     <button class="close" title="close (Shift+T)">✕</button></div>
-                <div class="bar find"><input type="search" placeholder="search the lines" autocomplete="off" spellcheck="false" lang=""><span class="found" translate="no"></span></div>
+                <div class="bar find"><input type="search" placeholder="search the lines" autocomplete="off" spellcheck="false"><span class="found" translate="no"></span></div>
                 <ol translate="no">${cues.map((c, i) => `<li data-i="${i}"${ones[i] ? ` class="one"` : ""}>${rowHtml(i)}</li>`).join("")}</ol>`;
             rows = [...ui.side.querySelectorAll("li")];
             const box = ui.side.querySelector(".find input");
@@ -1324,6 +1324,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             // [{start, end, text}] in seconds
             setCues(list, label = "") {
                 if (tokenCache.size > 20000) tokenCache.clear();
+                if (!delay && delays[delayKey]) { delay = delays[delayKey][0]; if (delay) sayDelay(); }
                 cues = list;
                 line1 = timeline(list);
                 shown = -1;
