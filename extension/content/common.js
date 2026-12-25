@@ -152,6 +152,24 @@
         return words.length >= 10 && words.filter((w) => STOP.has(w)).length > words.length * 0.15 ? "en" : "";
     }
 
+    function timeline(list) {
+        const reach = [];
+        for (const c of list) reach.push(Math.max(c.end, reach.length ? reach[reach.length - 1] : 0));
+        const started = (t) => {
+            let lo = 0, hi = list.length;
+            while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].start <= t) lo = mid + 1; else hi = mid; }
+            return lo;
+        };
+        const during = (from, to) => {
+            const out = [];
+            for (let i = started(to) - 1; i >= 0 && reach[i] > from; i--) if (list[i].end > from) out.unshift(i);
+            return out;
+        };
+        const at = (t) => during(t, t)[0] ?? -1;
+        const nextStart = (t) => (list[started(t)] || { start: Infinity }).start;
+        return { at, during, nextStart };
+    }
+
     // ---------- small helpers ----------
 
     // text put together from pieces, translated piece by piece (the rest is done by lang.js's watch)
@@ -337,6 +355,7 @@ rt {font-size: .5em; color: #f0f0f0;}
         const ui = { root: $(".root"), lines: $(".lines"), line: $(".line"), tr: $(".tr"), pct: $(".pct"), mode: $(".mode"), open: $(".open"), tx: $(".tx"), side: $(".side"), panel: $(".panel"), popup: $(".popup"), toast: $(".toast") };
 
         let cues = [], cues2 = [];
+        let line1 = timeline(cues), line2 = timeline(cues2);
         let delay = 0;                   // seconds the subtitles are moved by (+ later, - earlier), for this video
         let slowUntil = -1;              // slow replay: back to normal speed after this time
         let hiddenForShot = false;       // akko's subtitles out of the way while the tab's picture is taken
@@ -367,10 +386,6 @@ rt {font-size: .5em; color: #f0f0f0;}
         let autoPausedAt = -1;           // the line auto-pause last stopped at
 
         // ----- the line -----
-        const lineAt = (list, t) => {
-            for (let i = 0; i < list.length; i++) if (t >= list[i].start && t < list[i].end) return i;
-            return -1;
-        };
         function wordHtml(t) {
             // particles (ぞ, ね, は…) can be looked up too; only content words get a status underline
             if (!t.b || (lang === "ja" && !/[぀-ヿ㐀-鿿]/.test(t.s))) return esc(t.s);
@@ -419,7 +434,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 return;
             }
             const now = timeNow(v);
-            const i = lineAt(cues, now);
+            const i = line1.at(now);
             if (i !== shown || force) {
                 shown = i;
                 const c = cues[i];
@@ -439,14 +454,29 @@ rt {font-size: .5em; color: #f0f0f0;}
             ui.line.classList.toggle("blurred", prefs.hideJa && !v.paused && !pausedByHover);
             // the translation: when paused (or always, or blurred), the line(s) at this moment
             const showTr = prefs.translation === "always" || prefs.translation === "blur" || (prefs.translation === "paused" && (v.paused || pausedByHover));
-            const tr = showTr ? cues2.filter((x) => now >= x.start - 0.3 && now < x.end + 0.3).map((x) => x.text).join(" ") : "";
+            const tr = showTr ? line2.during(now - 0.3, now + 0.3).map((k) => cues2[k].text).join(" ") : "";
             if (tr !== shownTr) { shownTr = tr; ui.tr.textContent = tr; }
             ui.tr.classList.toggle("blurred", prefs.translation === "blur");
         }
-        // ~16 times a second is plenty for subtitles (YouTube's own update 4 times a second), and
-        // nothing at all while the tab is in the background
-        const RENDER_EVERY = 60;
-        const renderTimer = setInterval(() => { if (!document.hidden) render(); }, RENDER_EVERY);
+        const LOOK_EVERY = 100;
+        let timer = 0;
+        function untilNext() {
+            const v = site.video();
+            if (!v || v.paused) return LOOK_EVERY;
+            const now = timeNow(v);
+            const c = cues[shown];
+            const next = Math.min(line1.nextStart(now), c ? c.end - (prefs.autoPause && autoPausedAt !== shown ? 0.08 : 0) : Infinity);
+            return Math.max(8, Math.min(LOOK_EVERY, ((next - now) / (v.playbackRate || 1)) * 1000));
+        }
+        function tick() {
+            clearTimeout(timer);
+            if (gone) return;
+            if (!document.hidden) render();
+            timer = setTimeout(tick, document.hidden ? 500 : untilNext());
+        }
+        const TICK_ON = ["play", "pause", "seeked", "ratechange", "visibilitychange"];
+        for (const type of TICK_ON) document.addEventListener(type, tick, true);
+        tick();
         let furigana = prefs.furigana;
         const redraw = (words) => {
             if (words) { recolour(words); return; }
@@ -840,7 +870,7 @@ rt {font-size: .5em; color: #f0f0f0;}
         async function mine(entry, btn, surface = "") {
             if (!entry) return;
             const c = popupWord && popupWord.cue !== null ? cues[popupWord.cue]
-                : cues[shown] || (site.video() ? cues[lineAt(cues, timeNow(site.video()))] : null);
+                : cues[shown] || (site.video() ? cues[line1.at(timeNow(site.video()))] : null);
             const v = site.video();
             btn.disabled = true;
             btn.textContent = "adding…";
@@ -1015,7 +1045,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             const v = site.video();
             if (!v || !cues.length) return;
             const t = timeNow(v);
-            let i = lineAt(cues, t);
+            let i = line1.at(t);
             if (i < 0) i = cues.findIndex((c) => c.start > t) - (step > 0 ? 1 : 0);
             jumpTo(cues[Math.max(0, Math.min(cues.length - 1, step === 0 ? Math.max(i, 0) : i + step))], slow);
         }
@@ -1112,6 +1142,7 @@ rt {font-size: .5em; color: #f0f0f0;}
             setCues(list, label = "") {
                 if (tokenCache.size > 20000) tokenCache.clear();
                 cues = list;
+                line1 = timeline(list);
                 shown = -1;
                 note = label;
                 uses = new Map();
@@ -1122,7 +1153,7 @@ rt {font-size: .5em; color: #f0f0f0;}
                 renderTranscript();
                 splitLines(list);
             },
-            setTranslation(list) { cues2 = list; shownTr = null; render(true); },
+            setTranslation(list) { cues2 = list; line2 = timeline(list); shownTr = null; render(true); },
             // the subtitles' language ("ja" | "en"), when it's only known later
             setLang(l) {
                 lang = l === "en" ? "en" : "ja";
@@ -1142,7 +1173,8 @@ rt {font-size: .5em; color: #f0f0f0;}
                 clearInterval(countTimer);
                 clearInterval(syncTimer);
                 removeEventListener("pagehide", flushTime);
-                clearInterval(renderTimer);
+                clearTimeout(timer);
+                for (const type of TICK_ON) document.removeEventListener(type, tick, true);
                 ro.disconnect();
                 changed.delete(redraw);
                 window.removeEventListener("keydown", onKey, true);
