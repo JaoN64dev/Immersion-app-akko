@@ -41,13 +41,13 @@ Click a word for akko's dictionary: its meanings, 🔊 its pronunciation, its pi
 | Key | |
 |---|---|
 | `1` `2` `3` `4` | mark the hovered or open word new / learning / known / ignored |
-| `[` `]` | previous / next line |
+| `a` `d` (or `[` `]`) | previous / next line, like in akko; `a` more than a second into a line goes back to its start |
 | `p` | replay the line |
 | `Shift`+`P` | replay the line slowly |
 | `Shift`+`T` | every line of the video |
 | `z` | subtitles late: the next line starts now |
 | `x` | subtitles early: the line on screen starts now |
-| `a` | pause at the end of every line, on / off |
+| `q` | pause at the end of every line, on / off |
 | `l` | listening practice, on / off |
 | `r` | how the translation shows (when paused → always → blurred → never) |
 | `Esc` | close the word popup (or the list of lines) |

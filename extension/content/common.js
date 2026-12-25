@@ -8,8 +8,8 @@
 //     sentence, the line's audio, a screenshot and the word's pronunciation, using akko's Anki settings
 //   - ★ on lines with exactly one word you don't know (i+1: the best sentences to mine)
 //   - ☰ every line of the video in a list (Shift+T): click a line to go there, a word to look it up
-//   - hovering the subtitles pauses the video; [ and ] go to the previous / next line, P replays
-//     (Shift+P slowly), A pauses at the end of every line, R changes how the translation shows;
+//   - hovering the subtitles pauses the video; A and D (or [ and ]) go to the previous / next line, P replays
+//     (Shift+P slowly), Q pauses at the end of every line, R changes how the translation shows;
 //     the subtitles can be moved earlier / later when they're out of time
 //   - a translation line shows when the video is paused (or always, or blurred until the mouse is on it)
 //   - akko gets it all (through background.js and akko's server): word statuses, mined words (in
@@ -167,7 +167,8 @@
         };
         const at = (t) => during(t, t)[0] ?? -1;
         const nextStart = (t) => (list[started(t)] || { start: Infinity }).start;
-        return { at, during, nextStart };
+        const last = (t) => started(t) - 1;
+        return { at, during, nextStart, last };
     }
 
     // ---------- small helpers ----------
@@ -1035,9 +1036,9 @@ rt {font-size: .5em; color: #f0f0f0;}
                 <div class="row"><button class="synclate" title="subtitles late: the next line starts now (Z)">next line is now</button><button class="syncearly" title="subtitles early: the line on screen starts now (X)">this line is now</button></div>
                 <h3>Watching</h3>
                 ${check("hover", prefs.hoverPause, "pause when the mouse is on the subtitles")}
-                ${check("autopause", prefs.autoPause, "pause at the end of every line <small>(A)</small>")}
+                ${check("autopause", prefs.autoPause, "pause at the end of every line <small>(Q)</small>")}
                 ${check("hideja", prefs.hideJa, `listening practice: blur the ${LANG_NAMES[lang]} until paused <small>(L)</small>`)}
-                <div class="row"><button class="prev" title="previous line ([)">⏮ line</button><button class="again" title="replay the line (P)">↻</button><button class="slow" title="replay the line slowly (Shift+P)">🐢</button><button class="next" title="next line (])">line ⏭</button></div>
+                <div class="row"><button class="prev" title="previous line (A)">⏮ line</button><button class="again" title="replay the line (P)">↻</button><button class="slow" title="replay the line slowly (Shift+P)">🐢</button><button class="next" title="next line (D)">line ⏭</button></div>
                 <div class="row"><button class="transcript" title="all the lines (Shift+T)">☰ all the lines</button></div>
                 <h3>Look</h3>
                 <label>size <input class="size" type="range" min="60" max="180" step="10" value="${prefs.size}"></label>
@@ -1093,19 +1094,22 @@ rt {font-size: .5em; color: #f0f0f0;}
             if (!ui.panel.hidden) renderPanel();
         });
 
+        let goingTo = null;
         function go(step, slow = false) {
             const v = site.video();
             if (!v || !cues.length) return;
             const t = timeNow(v);
-            let i = line1.at(t);
-            if (i < 0) i = cues.findIndex((c) => c.start > t) - (step > 0 ? 1 : 0);
-            jumpTo(cues[Math.max(0, Math.min(cues.length - 1, step === 0 ? Math.max(i, 0) : i + step))], slow);
+            const chained = goingTo && performance.now() < goingTo.until;
+            const i = chained ? goingTo.i : line1.at(t) >= 0 ? line1.at(t) : line1.last(t);
+            const restart = step < 0 && !chained && i >= 0 && t - cues[i].start > 1;
+            jumpTo(cues[Math.max(0, Math.min(cues.length - 1, restart ? i : i + step))], slow);
         }
         // play from a line's start; slow: at 70% speed until the line ends
         function jumpTo(target, slow = false) {
             const v = site.video();
             if (!v || !target) return;
             autoPausedAt = -1;
+            goingTo = { i: cues.indexOf(target), until: performance.now() + 700 };
             const at = target.start + delay + 0.01;
             // Netflix breaks if its video's time is set directly: the site jumps through its own player
             if (site.seek) site.seek(at); else v.currentTime = at;
@@ -1142,14 +1146,14 @@ rt {font-size: .5em; color: #f0f0f0;}
             if (STATUS_KEYS[e.key] && word) markWord(word, STATUS_KEYS[e.key]);
             else if (e.key === "Escape" && !ui.popup.hidden) closePopup();
             else if (e.key === "Escape" && !ui.side.hidden) showTranscript(false);
-            else if (e.key === "[") go(-1);
-            else if (e.key === "]") go(1);
+            else if (e.key === "[" || e.key === "a" || e.key === "A") go(-1);
+            else if (e.key === "]" || e.key === "d" || e.key === "D") go(1);
             else if (e.key === "z" || e.key === "Z") syncNow(1);
             else if (e.key === "x" || e.key === "X") syncNow(0);
             else if (e.key === "p") go(0);
             else if (e.key === "P") go(0, true);                        // Shift+P: slowly
             else if (e.key === "T") showTranscript(ui.side.hidden);     // Shift+T (t alone is YouTube's)
-            else if (e.key === "a" || e.key === "A") toggle("autoPause", "pause at the end of every line");
+            else if (e.key === "q" || e.key === "Q") toggle("autoPause", "pause at the end of every line");
             else if (e.key === "l" || e.key === "L") toggle("hideJa", "listening practice");
             else if (e.key === "r" || e.key === "R") {
                 const modes = ["paused", "always", "blur", "off"];
